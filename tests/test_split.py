@@ -53,6 +53,13 @@ class SplitTests(unittest.TestCase):
             self._texts("第一句。「第二句。」第三句。\n"), ["第一句。", "「第二句。」", "第三句。"]
         )
         self.assertEqual(self._texts("本当！？次。\n"), ["本当！？", "次。"])
+        # Codex re-review: punctuation runs inside link text, and table-row hints.
+        self.assertEqual(
+            self._texts("Read [Title... Subtitle](https://example.test/) now.\n"),
+            ["Read [Title... Subtitle](https://example.test/) now."],
+        )
+        row = splitter.split_document("| Revenue | 42 | [report](https://example.test/) |", "x")
+        self.assertEqual(row["sentences"][0]["hint"], "claim")
         self.assertEqual(
             self._texts("| Claim | Source |\n|---|---|\n| Sales rose. Costs fell. | report |\n"),
             ["| Claim | Source |", "| Sales rose. Costs fell. | report |"],

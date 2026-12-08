@@ -201,7 +201,10 @@ def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
             after += 1
         if inside_quote(after):
             continue  # a nested quote closed (‘Done.’) but the outer one is still open
-        if index in protected:
+        in_quote = any(left <= index < right for left, right in quotes)
+        if index in protected and not in_quote:
+            continue  # link text, URL, abbreviation or version number
+        if in_quote:
             # Inside an inline quote: end the sentence only after the quote closes and the next
             # word does not continue it in lower case ("…Circus." said Smith).
             if after == index + 1:
@@ -298,11 +301,11 @@ def split_document(text: str, path: str) -> Dict[str, object]:
     sentences = []
     sentence_number = 0
     para_number = 0
-    for paragraph_start, paragraph_end, is_heading in paragraph_spans(text):
+    for paragraph_start, paragraph_end, whole in paragraph_spans(text):
         para_number += 1
         spans = (
             [(paragraph_start, paragraph_end)]
-            if is_heading
+            if whole
             else sentence_spans(text, paragraph_start, paragraph_end)
         )
         for start, end in spans:
@@ -317,7 +320,7 @@ def split_document(text: str, path: str) -> Dict[str, object]:
                     "start": start,
                     "end": end,
                     "text": sentence,
-                    "hint": "context" if is_heading else hint_for(sentence, cited, inline_quotes),
+                    "hint": hint_for(sentence, cited, inline_quotes),
                     "cited": cited,
                     "inline_quotes": inline_quotes,
                 }
