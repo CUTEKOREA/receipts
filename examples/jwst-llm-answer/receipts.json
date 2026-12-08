@@ -26,7 +26,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/f5061adff132.txt",
-          "fetched_at": "2026-12-07T13:27:35Z",
+          "fetched_at": "2026-12-07T13:28:27Z",
           "detail": null
         }
       ],
@@ -52,7 +52,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/f5061adff132.txt",
-          "fetched_at": "2026-12-07T13:27:35Z",
+          "fetched_at": "2026-12-07T13:28:27Z",
           "detail": null
         }
       ],
@@ -69,8 +69,8 @@
       "hint": "claim",
       "cited": [],
       "inline_quotes": [],
-      "verdict": "unsupported",
-      "note": "The primary figure is in NASA OIG report IG-22-011 (\"$9.7 billion as of May 2021\"), a PDF the verifier cannot read, so no receipt could be stamped.",
+      "verdict": "supported",
+      "note": "NASA OIG report IG-22-011 gives $9.7 billion as of May 2021; \"approximately US$10 billion\" matches.",
       "receipts": [
         {
           "url": "https://oig.nasa.gov/docs/IG-22-011.pdf",
@@ -78,12 +78,12 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/3d7be38abb98.txt",
-          "fetched_at": "2026-12-07T13:27:36Z",
+          "fetched_at": "2026-12-07T13:28:28Z",
           "detail": null
         }
       ],
       "cited_checks": [],
-      "effective": "unsupported",
+      "effective": "supported",
       "flags": []
     },
     {
@@ -104,7 +104,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/6dfcf8706bf3.txt",
-          "fetched_at": "2026-12-07T13:27:37Z",
+          "fetched_at": "2026-12-07T13:28:29Z",
           "detail": null
         },
         {
@@ -113,7 +113,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/6dfcf8706bf3.txt",
-          "fetched_at": "2026-12-07T13:27:37Z",
+          "fetched_at": "2026-12-07T13:28:29Z",
           "detail": null
         },
         {
@@ -122,7 +122,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/6dfcf8706bf3.txt",
-          "fetched_at": "2026-12-07T13:27:37Z",
+          "fetched_at": "2026-12-07T13:28:29Z",
           "detail": null
         },
         {
@@ -131,7 +131,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/6dfcf8706bf3.txt",
-          "fetched_at": "2026-12-07T13:27:37Z",
+          "fetched_at": "2026-12-07T13:28:29Z",
           "detail": null
         }
       ],
@@ -157,7 +157,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/e00ef39d6153.txt",
-          "fetched_at": "2026-12-07T13:27:37Z",
+          "fetched_at": "2026-12-07T13:28:29Z",
           "detail": null
         }
       ],
@@ -183,7 +183,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/a29d9f1ab3e8.txt",
-          "fetched_at": "2026-12-07T13:27:37Z",
+          "fetched_at": "2026-12-07T13:28:29Z",
           "detail": null
         }
       ],
@@ -195,8 +195,8 @@
   "summary": {
     "sentences": 6,
     "claims": 6,
-    "supported": 5,
-    "unsupported": 1,
+    "supported": 6,
+    "unsupported": 0,
     "contradicted": 0,
     "not_a_claim": 0,
     "unchecked": 0,

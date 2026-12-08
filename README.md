@@ -84,7 +84,7 @@ Real AI answers written from memory without web access, then checked with receip
 | Input | Sentences | ✅ | ⚠️ | ❌ | HTML |
 |---|---:|---:|---:|---:|---|
 | English Python history answer; a fabricated release-note quote | 6 | 5 | 1 | 0 | [Open](examples/python-history-en/receipts.html) |
-| English Webb answer; a primary source available as a PDF | 6 | 5 | 1 | 0 | [Open](examples/jwst-llm-answer/receipts.html) |
+| English Webb answer; a cost figure checked against a PDF primary source | 6 | 6 | 0 | 0 | [Open](examples/jwst-llm-answer/receipts.html) |
 | Korean Python history answer; a quote missing from the FAQ | 6 | 5 | 1 | 0 | [Open](examples/python-history-ko/receipts.html) |
 | Korean KTX answer; a sentence mixing backed and unbacked details | 6 | 5 | 1 | 0 | [Open](examples/ktx-ko/receipts.html) |
 

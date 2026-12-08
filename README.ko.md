@@ -84,7 +84,7 @@ fact-check draft.md with receipts
 | 입력 | 문장 수 | ✅ | ⚠️ | ❌ | HTML |
 |---|---:|---:|---:|---:|---|
 | 영어 Python 역사 답변: 출시 설명에 없는 인용문 | 6 | 5 | 1 | 0 | [열기](examples/python-history-en/receipts.html) |
-| 영어 Webb 답변: PDF로 제공되는 1차 출처 | 6 | 5 | 1 | 0 | [열기](examples/jwst-llm-answer/receipts.html) |
+| 영어 Webb 답변: 비용 수치를 PDF 1차 출처로 확인 | 6 | 6 | 0 | 0 | [열기](examples/jwst-llm-answer/receipts.html) |
 | 한국어 Python 역사 답변: FAQ에 없는 인용문 | 6 | 5 | 1 | 0 | [열기](examples/python-history-ko/receipts.html) |
 | 한국어 KTX 답변: 근거가 있는 내용과 없는 세부사항이 섞인 문장 | 6 | 5 | 1 | 0 | [열기](examples/ktx-ko/receipts.html) |
 
