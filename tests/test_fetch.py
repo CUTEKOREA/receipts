@@ -104,6 +104,16 @@ class FetchTests(unittest.TestCase):
             self.assertEqual(metadata["status"], "ok")
             self.assertEqual(len(metadata["sha256"]), 64)
 
+    def test_empty_html_detail_names_what_the_server_sent(self):
+        # A bot-check page served for a .pdf URL: 200 text/html with only a <script>.
+        body = b'<html><head><script src="/check.js"></script></head><body></body></html>'
+        result = fetch_bytes(body, "text/html")
+        self.assertEqual(result.status, "fetch_failed")
+        self.assertIn("text/html", result.detail)
+        self.assertIn("{} bytes".format(len(body)), result.detail)
+        self.assertIn("JS-only", result.detail)
+        self.assertIn("bot check", result.detail)
+
     def test_broken_pdf_and_http_error_are_fetch_failed(self):
         pdf = fetch_url(self.base + "/document.pdf")
         self.assertEqual(pdf.status, "fetch_failed")

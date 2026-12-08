@@ -304,7 +304,10 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
                     text = None
                 elif content_type in HTML_TYPES:
                     text = html_to_text(decoded)
-                    why = "no extractable text (possibly JS-only)"
+                    # Say what arrived: a PDF link answered with a tiny HTML page is a bot check.
+                    why = "no readable text in the {} response ({} bytes): JS-only page or bot check".format(
+                        content_type, len(body)
+                    )
                 else:
                     text = decoded.replace("\r\n", "\n").replace("\r", "\n")
                     why = "empty response"
