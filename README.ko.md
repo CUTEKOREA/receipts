@@ -91,7 +91,7 @@ PR 코멘트나 메신저에 붙일 때는 `render.py receipts.json --format md`
 | ❌ | 모델이 주장과 모순된다고 판단한 인용문을 스크립트가 출처 페이지에서 확인했습니다. |
 | · | 의견, 예측, 배경 설명, 질문처럼 사실 확인 대상이 아닌 문장입니다. |
 
-정확한 적용 규칙은 [스키마](docs/schema.md)에 있습니다.
+`claims`에 입증된 구절이 있는 ⚠️ 문장은 **partly backed(부분 근거)**로 표시됩니다. 정확한 적용 규칙은 [스키마](docs/schema.md)에, 바뀐 점은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 
 ## 예시
 

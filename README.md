@@ -91,7 +91,7 @@ The script also checks quotations already in the input. A quotation absent from 
 | ❌ | The agent judges the claim contradicted, and the script verified a contradicting quote. |
 | · | Not a factual claim: opinion, prediction, framing, or a question. |
 
-See [the schema](docs/schema.md) for the exact rules.
+A ⚠️ sentence whose `claims` include a backed phrase is shown as **partly backed**. See [the schema](docs/schema.md) for the exact rules and [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ## Examples
 
