@@ -1,10 +1,8 @@
-# receipts
+![receipts — 문장마다 영수증을 붙입니다](docs/banner.jpg)
 
-**Every sentence gets a receipt.**
+[English](README.md) · **한국어**
 
 AI 답변, 기사, 연구 메모, 마케팅 초안을 문장마다 확인합니다. 판정과 출처 링크, 스크립트가 출처 페이지에서 대조한 인용문을 HTML 한 페이지에 모읍니다.
-
-[English](README.md)
 
 ![receipts on an AI answer](docs/hero.png)
 
