@@ -35,7 +35,11 @@ For Codex, use `~/.codex/skills/receipts` as the destination.
 
 `npx skills add <local path> --agent claude-code` was tested and installs `.claude/skills/receipts/SKILL.md`.
 
-Requires an agent with web search and Python 3.9+ with network access. The scripts use only the standard library.
+Requires an agent with web search and Python 3.9+ with network access. The scripts use only the standard library by default; reading PDF sources optionally uses [pypdf](https://pypi.org/project/pypdf/) (BSD, pure Python):
+
+```bash
+pip install pypdf   # optional: lets receipts check quotes in PDF sources
+```
 
 ## Use
 
@@ -128,7 +132,8 @@ Comparison recorded on **2026-12-07**; star counts are from the GitHub API on th
 
 - A matching quote proves that the words appear on the fetched page. It does not prove the claim is true.
 - Whether the quote supports or contradicts the sentence is the model’s judgment, shown beside the evidence.
-- JS-only pages, PDFs, and login barriers can produce `fetch_failed`. If no usable primary source can be verified, the claim stays ⚠️.
+- JS-only pages, login barriers, scanned or encrypted PDFs, and PDFs without pypdf installed produce `fetch_failed`. If no usable primary source can be verified, the claim stays ⚠️.
+- Page encodings are detected the way browsers do it (WHATWG: byte order mark, then HTTP charset, then `<meta>` in the first 1024 bytes, then UTF-8). Details and the exact rules are in [docs/schema.md](docs/schema.md#how-verifypy-reads-a-fetched-page).
 - Verification applies to the page fetched on the day of the run. Pages can change.
 
 ## License

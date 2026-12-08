@@ -60,11 +60,48 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 |---|---|
 | `verified` | The quote (≥ 20 chars after normalisation) appears in the text `verify.py` itself fetched from `url`. |
 | `not_found` | The page was fetched, the quote is not on it. Treated as a fabricated or retyped receipt. |
-| `fetch_failed` | The page could not be fetched or is not text/HTML (403, timeout, PDF, JS-only). Not evidence either way. `detail` says why. |
+| `fetch_failed` | The page could not be fetched or read (403, timeout, unsupported type, JS-only, PDF without pypdf, scanned or encrypted PDF, an encoding the verifier refuses). Not evidence either way. `detail` says why. |
 | `too_short` | Quote shorter than 20 normalised characters. Cannot prove anything. |
 
 Normalisation for matching: Unicode NFKC, curly quotes → straight, en/em dashes and minus → `-`,
-non-breaking spaces → space, all whitespace runs → one space, trimmed. Case and digits stay significant.
+non-breaking spaces → space, soft hyphens (U+00AD) removed, all whitespace runs → one space, trimmed.
+Case and digits stay significant.
+
+Line-end hyphens: where a line ends in `-` between two word characters (`coop-⏎eration`), the page
+also matches with the line break removed and the hyphen kept (`coop-eration`, `12-30`) and, only when
+both neighbours are letters, with the hyphen dropped too (`cooperation`). A digit range such as
+`12-⏎30` never matches `1230`. The quote itself is never rewritten.
+
+## How `verify.py` reads a fetched page
+
+Accepted types: `text/html`, `application/xhtml+xml`, `text/plain`, `application/json`,
+`application/pdf`, and `application/octet-stream` when the body starts with `%PDF-`. Size limit 5 MB,
+25 MB for PDFs.
+
+**Character encoding** follows the [WHATWG Encoding Standard](https://encoding.spec.whatwg.org/) and
+the HTML encoding sniffing algorithm, in this order:
+
+1. Byte order mark (UTF-8, UTF-16BE, UTF-16LE). It wins over everything and is stripped.
+2. The `charset` of the HTTP `Content-Type` header.
+3. HTML only: the standard *prescan* of the first 1024 bytes for `<meta charset>` or
+   `<meta http-equiv="content-type" content="…charset=…">` (then an `<?xml encoding>` declaration).
+   A meta UTF-16 label means UTF-8; `x-user-defined` means windows-1252.
+4. UTF-8.
+
+A label counts only if it is one of the 228 labels in the standard's table
+(`scripts/whatwg/encodings.json`, matched after trimming ASCII whitespace and lowercasing ASCII);
+anything else is ignored and the next step runs. `latin1`, `ascii` and `iso-8859-1` mean windows-1252,
+as in browsers. Single-byte encodings decode through the standard's own index tables
+(`scripts/whatwg/single-byte-indexes.json`); multi-byte ones use the closest Python codec
+(GBK and gb18030 → `gb18030`, Big5 → `big5hkscs`, Shift_JIS → `cp932`, EUC-KR → `cp949`,
+EUC-JP → `euc_jp`). Bytes that do not decode become U+FFFD; the declared encoding is never swapped
+for another. Two encodings are refused with `fetch_failed`: `replacement` (labels such as
+`iso-2022-kr`, `hz-gb-2312`) and the stateful `ISO-2022-JP`.
+
+**PDF** text is extracted with [pypdf](https://pypi.org/project/pypdf/) when it is installed
+(`pip install pypdf`). Without it a PDF is `fetch_failed` with `detail` "PDF text extraction needs
+pypdf: pip install pypdf". A PDF with fewer than 20 visible characters per page on average has no
+usable text layer (a scan) and is `fetch_failed`; so is an encrypted or unreadable PDF.
 
 ## Effective verdict (set by `verify.py`, shown by `render.py`)
 

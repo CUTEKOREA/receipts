@@ -27,6 +27,27 @@ class NormaliseTests(unittest.TestCase):
             match_quote("The Count is 43 and remains unchanged.", page), "not_found"
         )
 
+    def test_line_end_hyphen_matches_joined_and_hyphenated(self):
+        page = "review found that the coop-\neration agreement was signed\nby a state-\nof-the-art lab"
+        self.assertEqual(match_quote("the cooperation agreement was signed by a", page), "verified")
+        self.assertEqual(match_quote("the coop-eration agreement was signed by a", page), "verified")
+        self.assertEqual(match_quote("signed by a state-of-the-art lab", page), "verified")
+        self.assertEqual(match_quote("signed by a stateof-the-art lab", page), "verified")
+        # Only a hyphen at a line end is dropped; mid-line hyphens and plain line breaks stay.
+        self.assertEqual(match_quote("review found that the coop eration agreement", page), "not_found")
+        self.assertEqual(match_quote("a well-known result that was found", "a well-known result that was found"), "verified")
+        self.assertEqual(match_quote("a wellknown result that was found", "a well-known result that was found"), "not_found")
+        self.assertEqual(match_quote("number 12 3 was recorded twice", "number 12-\n3 was recorded twice"), "not_found")
+        ranges = "see pages 12-\n30 of the annual report"
+        self.assertEqual(match_quote("see pages 1230 of the annual report", ranges), "not_found")
+        self.assertEqual(match_quote("see pages 12-30 of the annual report", ranges), "verified")
+        mixed = "the coop-\neration ran from 2019-\n2021 in total"
+        self.assertEqual(match_quote("the cooperation ran from 2019-2021 in total", mixed), "verified")
+        self.assertEqual(match_quote("the cooperation ran from 20192021 in total", mixed), "not_found")
+
+    def test_soft_hyphen_is_ignored(self):
+        self.assertEqual(match_quote("the cooperation agreement was signed", "the coop\u00aderation agreement was signed"), "verified")
+
     def test_short_quotes_are_rejected_before_matching(self):
         self.assertEqual(match_quote("short phrase", "short phrase"), "too_short")
 

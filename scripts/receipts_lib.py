@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Shared text, matching, fetching, and snapshot helpers for receipts."""
 
-import codecs
 import hashlib
+import io
+import logging
 import json
 import os
 import re
@@ -14,18 +15,24 @@ import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Iterator, Optional, Tuple
+
+import whatwg_encoding
 
 
 USER_AGENT = "Mozilla/5.0 (compatible; receipts-skill/0.1; +https://github.com/)"
 TIMEOUT_SECONDS = 20
 MAX_BYTES = 5 * 1024 * 1024
+MAX_PDF_BYTES = 25 * 1024 * 1024  # government reports are often larger than web pages
+MIN_PDF_CHARS_PER_PAGE = 20  # below this the PDF has no usable text layer (a scan)
 ACCEPTED_TYPES = {
     "text/html",
     "text/plain",
     "application/xhtml+xml",
     "application/json",
+    "application/pdf",
 }
+HTML_TYPES = {"text/html", "application/xhtml+xml"}
 
 _QUOTE_TRANSLATION = str.maketrans(
     {
@@ -47,15 +54,44 @@ _QUOTE_TRANSLATION = str.maketrans(
         "\u00a0": " ",
         "\u2009": " ",
         "\u202f": " ",
+        "\u00ad": None,  # soft hyphen: invisible, PDF extractors emit it at line ends
     }
 )
 
 
+# A hyphen that ends a line ("co-\noperate"). PDF text breaks words this way, so the page
+# also matches with the line break removed. The hyphen itself is dropped only between
+# letters: "12-\n30" is a range and must never read as 1230.
+_LINE_END_HYPHEN = re.compile(r"(?<=\w)-[ \t]*\r?\n\s*(?=\w)")
+
+
+def _fold(value: str) -> str:
+    return unicodedata.normalize("NFKC", value).translate(_QUOTE_TRANSLATION)
+
+
+def _collapse(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip()
+
+
 def normalise(value: str) -> str:
     """Normalise text for exact, case-sensitive receipt matching."""
-    value = unicodedata.normalize("NFKC", value)
-    value = value.translate(_QUOTE_TRANSLATION)
-    return re.sub(r"\s+", " ", value).strip()
+    return _collapse(_fold(value))
+
+
+def _drop_between_letters(match: "re.Match[str]") -> str:
+    text = match.string
+    return "" if text[match.start() - 1].isalpha() and text[match.end()].isalpha() else "-"
+
+
+def page_variants(page_text: str) -> Iterator[str]:
+    """Normalised page text, plus line-end hyphen joins: dropped ("cooperate") and kept ("co-operate")."""
+    folded = _fold(page_text)
+    yield _collapse(folded)
+    if _LINE_END_HYPHEN.search(folded):
+        yield _collapse(_LINE_END_HYPHEN.sub("-", folded))
+        yield _collapse(_LINE_END_HYPHEN.sub(_drop_between_letters, folded))
+        # shortcut: a quote spanning one real and one broken line-end hyphen still fails;
+        # try per-hyphen combinations if real PDFs need it.
 
 
 def match_quote(quote: str, page_text: str) -> str:
@@ -63,7 +99,7 @@ def match_quote(quote: str, page_text: str) -> str:
     normalised_quote = normalise(quote)
     if len(normalised_quote) < 20:
         return "too_short"
-    if normalised_quote in normalise(page_text):
+    if any(normalised_quote in variant for variant in page_variants(page_text)):
         return "verified"
     return "not_found"
 
@@ -201,46 +237,27 @@ def _failure(
     )
 
 
-class _MetaCharset(HTMLParser):
-    """First charset declared by a <meta> tag, read from parsed attributes."""
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.charset: Optional[str] = None
-
-    def handle_starttag(self, tag: str, attrs: Any) -> None:
-        if tag != "meta" or self.charset:
-            return
-        values: Dict[str, str] = {}
-        for name, value in attrs:
-            values.setdefault(name.lower(), value or "")  # HTML keeps the first duplicate
-        if values.get("charset"):
-            self.charset = values["charset"].strip()
-        elif values.get("http-equiv", "").lower() == "content-type":
-            match = re.search(r"charset\s*=\s*[\"']?([^\s;\"']+)", values.get("content", ""), re.I)
-            if match:
-                self.charset = match.group(1)
-
-
-def _meta_charset(body: bytes) -> Optional[str]:
-    parser = _MetaCharset()
-    parser.feed(body[:4096].decode("ascii", errors="replace"))
-    return parser.charset
-
-
-# Stateless text encodings only. Escape codecs (unicode_escape) and stateful ones
-# (iso-2022-*, utf-7, hz) can make bytes vanish or change, so an absent quote could match.
-_SAFE_CODEC_RE = re.compile(
-    r"(ascii|latin_1|utf_8|utf_16(_[lb]e)?|utf_32(_[lb]e)?|cp\d+|iso8859_\d+|mac_\w+|koi8_\w+"
-    r"|kz1048|ptcp154|tis_620|euc_\w+|shift_jis\w*|gb2312|gbk|gb18030|big5\w*|johab)"
-)
-
-
-def _safe_charset(label: Optional[str]) -> Optional[str]:
+def pdf_to_text(body: bytes) -> Tuple[Optional[str], Optional[str]]:
+    """Return (text, None) or (None, why not). pypdf is optional; without it PDFs fail."""
     try:
-        return label if label and _SAFE_CODEC_RE.fullmatch(codecs.lookup(label).name.replace("-", "_")) else None
-    except LookupError:
-        return None
+        from pypdf import PdfReader
+        logging.getLogger("pypdf").setLevel(logging.ERROR)  # it warns on every damaged xref
+    except ImportError:
+        return None, "PDF text extraction needs pypdf: pip install pypdf"
+    try:
+        reader = PdfReader(io.BytesIO(body))
+        if reader.is_encrypted and not reader.decrypt(""):
+            return None, "encrypted PDF"
+        pages = [page.extract_text() or "" for page in reader.pages]
+    except Exception as error:  # pypdf raises many types on malformed or encrypted files
+        return None, "unreadable PDF ({})".format(error.__class__.__name__)
+    text = "\n".join(pages).replace("\r\n", "\n").replace("\r", "\n")
+    visible = len(re.sub(r"\s+", "", text))
+    if visible < MIN_PDF_CHARS_PER_PAGE * max(len(pages), 1):
+        return None, "PDF has no text layer (scanned image?): {} characters on {} pages".format(
+            visible, len(pages)
+        )
+    return text, None
 
 
 def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
@@ -252,38 +269,43 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             final_url = response.geturl()
             content_type = response.headers.get_content_type().lower()
-            if content_type not in ACCEPTED_TYPES:
+            body = response.read(MAX_PDF_BYTES + 1)
+            is_pdf = content_type == "application/pdf" or (
+                content_type == "application/octet-stream" and body.startswith(b"%PDF-")
+            )
+            if content_type not in ACCEPTED_TYPES and not is_pdf:
                 return _failure(
                     url,
                     "unsupported content type: {}".format(content_type),
                     final_url=final_url,
                     content_type=content_type,
                 )
-            body = response.read(MAX_BYTES + 1)
-            if len(body) > MAX_BYTES:
+            limit = MAX_PDF_BYTES if is_pdf else MAX_BYTES
+            if len(body) > limit:
                 return _failure(
                     url,
-                    "response exceeds 5 MB",
+                    "response exceeds {} MB".format(limit // (1024 * 1024)),
                     final_url=final_url,
                     content_type=content_type,
                 )
-            charset = _safe_charset(response.headers.get_content_charset())
-            if not charset and content_type in {"text/html", "application/xhtml+xml"}:
-                charset = _safe_charset(_meta_charset(body))
-            charset = charset or "utf-8"
-            # Stay with the declared charset: switching to UTF-8 on one bad byte would re-read the whole page.
-            decoded = body.decode(charset, errors="replace")
-            if content_type in {"text/html", "application/xhtml+xml"}:
-                text = html_to_text(decoded)
-                if not text:
-                    return _failure(
-                        url,
-                        "no extractable text (possibly JS-only)",
-                        final_url=final_url,
-                        content_type=content_type,
-                    )
+            if is_pdf:
+                text, why = pdf_to_text(body)
             else:
-                text = decoded.replace("\r\n", "\n").replace("\r", "\n")
+                # WHATWG order: BOM, then the HTTP charset, then <meta> in the first 1024 bytes,
+                # then UTF-8. Bad bytes become U+FFFD; the declared encoding is never swapped.
+                decoded, _, why = whatwg_encoding.decode(
+                    body, response.headers.get_content_charset(), content_type in HTML_TYPES
+                )
+                if decoded is None:
+                    text = None
+                elif content_type in HTML_TYPES:
+                    text = html_to_text(decoded)
+                    why = "no extractable text (possibly JS-only)"
+                else:
+                    text = decoded.replace("\r\n", "\n").replace("\r", "\n")
+                    why = "empty response"
+            if not text:
+                return _failure(url, why, final_url=final_url, content_type=content_type)
             return FetchResult(
                 url=url,
                 final_url=final_url,

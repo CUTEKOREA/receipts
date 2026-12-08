@@ -35,7 +35,11 @@ Codex에서는 대상 경로를 `~/.codex/skills/receipts`로 바꾸세요.
 
 `npx skills add <로컬 경로> --agent claude-code`로 설치해 `.claude/skills/receipts/SKILL.md`가 생기는 것까지 확인했습니다.
 
-웹 검색이 가능한 에이전트와 네트워크에 접근할 수 있는 Python 3.9+가 필요합니다. 스크립트는 표준 라이브러리만 사용합니다.
+웹 검색이 가능한 에이전트와 네트워크에 접근할 수 있는 Python 3.9+가 필요합니다. 기본은 표준 라이브러리이고, PDF 출처를 읽을 때만 선택적으로 [pypdf](https://pypi.org/project/pypdf/)(BSD, 순수 Python)를 씁니다.
+
+```bash
+pip install pypdf   # 선택: PDF 출처의 인용을 확인할 수 있게 됩니다
+```
 
 ## 사용
 
@@ -128,7 +132,8 @@ python3 evals/score.py
 
 - 인용 일치는 그 말이 받은 페이지에 있다는 것까지만 증명합니다. 주장이 사실이라는 보장은 아닙니다.
 - 인용문이 문장을 뒷받침하는지, 반박하는지는 모델이 판단합니다. 독자가 확인할 수 있도록 근거 옆에 표시합니다.
-- JS 전용 페이지, PDF, 로그인 장벽은 `fetch_failed`로 처리될 수 있습니다. 검증 가능한 다른 1차 출처를 확보하지 못하면 ⚠️로 남습니다.
+- JS 전용 페이지, 로그인 장벽, 스캔·암호화 PDF, pypdf가 없을 때의 PDF는 `fetch_failed`로 처리됩니다. 검증 가능한 다른 1차 출처를 확보하지 못하면 ⚠️로 남습니다.
+- 페이지 인코딩은 브라우저와 같은 WHATWG 순서(BOM → HTTP charset → 앞 1024바이트의 `<meta>` → UTF-8)로 판별합니다. 규칙은 [docs/schema.md](docs/schema.md#how-verifypy-reads-a-fetched-page)에 있습니다.
 - 판정은 실행 당일 받은 페이지를 기준으로 합니다. 이후 페이지가 바뀔 수 있습니다.
 
 ## 라이선스
