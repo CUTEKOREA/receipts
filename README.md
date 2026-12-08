@@ -51,7 +51,7 @@ receipts this: <paste text>
 fact-check draft.md with receipts
 ```
 
-Open `receipts-out/receipts.html`. Each sentence gets a verdict; its source quote is one click away. The skill flags the text without rewriting it.
+Open `receipts-out/receipts.html`. Each sentence gets a verdict; its source quote is one click away, and "show on page" opens the source scrolled to the quote. The skill flags the text without rewriting it.
 
 ## How a receipt works
 
@@ -109,7 +109,9 @@ The end-to-end evaluation ran on **2026-12-07**, using **Codex CLI 0.172.0**, **
 
 All **25 of 25** receipts in that run were stamped `verified`.
 
-One run, one model, no baseline arm: this does not establish an accuracy rate or show that the skill outperforms web search alone. The skill’s author wrote the planted-error drafts; the checking run did not know the errors.
+One run, one model: this does not establish an accuracy rate. The skill’s author wrote the planted-error drafts; the checking run did not know the errors.
+
+**Against web search alone.** Ten more drafts (11 planted errors) were checked by the same model (Claude Sonnet) with the skill and with only web search plus an instruction to quote every source. Both arms caught **11/11** with **0** false alarms, so the skill did not catch more errors. The difference was the evidence: re-checked against the live pages, **17 of the 55** quotes in the web-search-only output were not on the page they cited (search snippets, paraphrases, text reconstructed from garbled pages). With the skill, a quote that is not on the page cannot back a verdict. One run per arm (`python3 evals/live10/compare.py`).
 
 Reproduce scoring without network access or a model:
 

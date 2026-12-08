@@ -89,6 +89,24 @@ def _external_link(url: str, label: str) -> str:
     return html.escape(label)
 
 
+def _fragment_part(text: str) -> str:
+    # Text-fragment syntax reserves "-", "," and "&"; quote() leaves "-" alone, so encode it by hand.
+    return urllib.parse.quote(text, safe="").replace("-", "%2D")
+
+
+def text_fragment_url(url: str, quote: str) -> str:
+    """Link that opens the page scrolled to the quote (#:~:text=), or "" where browsers cannot do it."""
+    words = quote.split()
+    if not words or "${" in url or urllib.parse.urlsplit(url).path.lower().endswith(".pdf"):
+        return ""
+    if len(words) > 10:  # long quotes as start,end keep the link short and survive inner reflow
+        directive = "{},{}".format(_fragment_part(" ".join(words[:5])), _fragment_part(" ".join(words[-5:])))
+    else:
+        directive = _fragment_part(" ".join(words))
+    joiner = ":~:text=" if "#" in url else "#:~:text="
+    return url + joiner + directive
+
+
 def _counts(sentences: List[Dict[str, Any]]) -> Dict[str, int]:
     result = {
         key: sum(1 for sentence in sentences if sentence.get("effective") == key)
@@ -139,16 +157,22 @@ def _receipt_html(receipt: Dict[str, Any]) -> str:
             "quote is too short" if status == "too_short" else "unknown error"
         )
         stamp = "could not fetch: {}".format(detail)
+    jump = ""
+    if status == "verified" and "data" not in receipt:
+        target = text_fragment_url(url, str(receipt.get("quote") or ""))
+        if target:
+            jump = " · " + _external_link(target, "show on page")
     return (
         '<div class="receipt">'
         "<blockquote>{}</blockquote>"
-        '<div class="source">{} · <span class="stamp status-{}">{}</span></div>'
+        '<div class="source">{} · <span class="stamp status-{}">{}</span>{}</div>'
         "</div>"
     ).format(
         quote,
         _external_link(url, _source(url)),
         html.escape(str(status or "unknown"), quote=True),
         html.escape(stamp),
+        jump,
     )
 
 

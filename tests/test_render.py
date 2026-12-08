@@ -138,3 +138,15 @@ class RenderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TextFragmentTests(unittest.TestCase):
+    def test_fragment_links(self):
+        from render import text_fragment_url
+        self.assertEqual(text_fragment_url("https://a.test/p", "net sales fell 3-4%, mostly"),
+                         "https://a.test/p#:~:text=net%20sales%20fell%203%2D4%25%2C%20mostly")
+        self.assertEqual(text_fragment_url("https://a.test/p#top", "one two"), "https://a.test/p#top:~:text=one%20two")
+        long = text_fragment_url("https://a.test/p", "a b c d e f g h i j k l")
+        self.assertTrue(long.endswith("#:~:text=a%20b%20c%20d%20e,h%20i%20j%20k%20l"))
+        self.assertEqual(text_fragment_url("https://a.test/r.PDF", "one two"), "")
+        self.assertEqual(text_fragment_url("https://a.test/q?k=${KEY}", "one two"), "")
