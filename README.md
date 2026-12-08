@@ -22,13 +22,13 @@ flags: cited_quote_missing · The date is right, but the quoted sentence is inve
 ## Install
 
 ```bash
-npx skills add idong-geon/receipts
+npx skills add CUTEKOREA/receipts
 ```
 
 Or clone into your agent’s skills directory:
 
 ```bash
-git clone https://github.com/idong-geon/receipts ~/.claude/skills/receipts
+git clone https://github.com/CUTEKOREA/receipts ~/.claude/skills/receipts
 ```
 
 For Codex, use `~/.codex/skills/receipts` as the destination.

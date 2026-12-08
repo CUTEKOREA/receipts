@@ -22,13 +22,13 @@ flags: cited_quote_missing · The fact holds (CWI, Christmas 1989), but the word
 ## 설치
 
 ```bash
-npx skills add idong-geon/receipts
+npx skills add CUTEKOREA/receipts
 ```
 
 에이전트의 스킬 폴더에 직접 복제해도 됩니다.
 
 ```bash
-git clone https://github.com/idong-geon/receipts ~/.claude/skills/receipts
+git clone https://github.com/CUTEKOREA/receipts ~/.claude/skills/receipts
 ```
 
 Codex에서는 대상 경로를 `~/.codex/skills/receipts`로 바꾸세요.
