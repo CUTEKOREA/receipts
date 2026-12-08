@@ -32,6 +32,8 @@ You get every sentence with a stable id (`s1`, `s2`, …), its offsets, a `hint`
 the links the text already cites (`cited`) and the quoted spans inside it (`inline_quotes`).
 Markdown headings are left out; each list item starts a new sentence, and each table row is one entry.
 Text pasted into the chat: save it to `receipts-out/input.md` first, unchanged.
+If the text is in a language other than English, Korean, Japanese or Chinese, add `"language": "<BCP 47 tag>"`
+at the top level of `receipts.json` so the page gets the right `<html lang>`.
 
 **Re-checking an edited draft.** Keep the last result and split the new draft against it:
 

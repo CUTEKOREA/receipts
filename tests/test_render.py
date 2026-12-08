@@ -111,7 +111,7 @@ class RenderTests(unittest.TestCase):
         self.assertIn('<span class="part v-unsupported">from Yongsan</span>', rendered)
         self.assertIn("Partly backed", rendered)
         self.assertIn("partly backed: 1 of 2 parts", rendered)
-        self.assertIn("“opened in 2004” · receipts r1", rendered)
+        self.assertIn("<q>opened in 2004</q> · receipts r1", rendered)
         self.assertIn("no receipt · no page says so", rendered)
         self.assertIn('<span class="rid">r1</span>', rendered)
 
@@ -166,6 +166,37 @@ class RenderTests(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(temporary, "s.md")))
             out = subprocess.run([sys.executable, script, path], capture_output=True, text=True)
             self.assertEqual(out.returncode, 2)
+
+    def test_html_lang_from_field_or_text(self):
+        from render import page_language
+
+        def doc(*texts, **extra):
+            value = {"schema": "receipts/1", "sentences": [
+                {"id": "s{}".format(index), "para": 1, "text": text, "effective": "supported", "flags": []}
+                for index, text in enumerate(texts, 1)]}
+            value.update(extra)
+            return value
+
+        self.assertEqual(page_language(doc("KTX는 2004년에 개통했습니다. [KTX](https://en.wikipedia.org/wiki/KTX)")), "ko")
+        self.assertEqual(page_language(doc("Python was released in 1991.")), "en")
+        self.assertEqual(page_language(doc("Pythonは1991年に公開された。")), "ja")
+        self.assertEqual(page_language(doc("Python 于1991年发布。")), "zh")
+        self.assertEqual(page_language(doc("Python was released.", language="ko-KR")), "ko-KR")
+        self.assertEqual(page_language(doc("Python was released.", language='"><script>')), "en")
+        rendered = render_document(doc("KTX는 2004년에 개통했습니다.", "Python was released in 1991."))
+        self.assertIn('<html lang="ko">', rendered)
+        self.assertIn('<footer lang="en">', rendered)
+
+    def test_verdicts_shown_as_text(self):
+        document = {"schema": "receipts/1", "sentences": [
+            {"id": "s1", "para": 1, "text": "Backed.", "effective": "supported", "flags": []},
+            {"id": "s2", "para": 1, "text": "Wrong.", "effective": "contradicted", "flags": []},
+            {"id": "s3", "para": 1, "text": "Bare.", "effective": "unsupported", "flags": []},
+        ]}
+        rendered = render_document(document)
+        for label in ("backed", "contradicted", "no receipt"):
+            self.assertIn('<span class="vlabel" lang="en">{}</span>'.format(label), rendered)
+            self.assertIn('aria-label="{}"'.format(label), rendered)
 
     def test_wrong_schema_is_bad_input(self):
         with self.assertRaises(ValueError):

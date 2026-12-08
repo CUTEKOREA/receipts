@@ -6,6 +6,7 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 ```json
 {
   "schema": "receipts/1",
+  "language": "ko",
   "input": {"path": "draft.md", "title": "draft.md", "chars": 1834, "sha256": "…"},
   "checked_at": "2026-12-07",
   "sentences": [
@@ -60,6 +61,7 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 | `archive_url`, `archive_detail` (receipts) | `verify.py --archive` | Wayback Machine copy saved during this run, or why none was saved. Off by default: the URLs go to archive.org and the copies are public |
 | `carried_from` | `split.py --previous` | id of the unchanged sentence in the earlier run whose verdict, note, correction, checks and receipts (url, quote or data, stance only) were copied |
 | `verdict`, `note`, `correction`, `receipts[].url/quote/stance` or `receipts[].url/data/stance`, `checks[].expr/stated` | the agent | `verdict` ∈ `supported`, `unsupported`, `contradicted`, `not_a_claim`. `stance` ∈ `supports`, `contradicts`. `correction` is required for `contradicted`. |
+| `language` (top level) | the agent, optional | BCP 47 tag of the text (`ko`, `en`, `ja`, `zh-Hant`…) for `<html lang>`. Without it `render.py` guesses from the sentences: Korean, Japanese or Chinese by script share, otherwise `en`. |
 | `receipts[].id`, `claims[].text/receipts/verdict/note` | the agent, optional | Part-claims, see below. `id` is any string unique within the sentence. |
 | `claims[].effective/flags`, `summary.partly_backed` | `verify.py` | Per-phrase verdict over the claim's linked receipts. |
 | `receipts[].status/snapshot/fetched_at/detail`, `cited_checks`, `check_results`, `effective`, `flags`, `summary`, `verified_with` (`live-fetch` or `offline-snapshots`; render.py labels offline runs) | `verify.py` | What a script proved. The agent never writes these; `verify.py` overwrites them. |

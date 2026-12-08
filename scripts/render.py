@@ -189,7 +189,7 @@ def _claims_html(sentence: Dict[str, Any]) -> str:
         effective = str(claim.get("effective") or "unchecked")
         linked = [str(value) for value in claim.get("receipts", []) if isinstance(value, str)]
         rows.append(
-            '<li class="claim v-{}">{} <span class="verdict-label">{}</span> — “{}”{}{}</li>'.format(
+            '<li class="claim v-{}">{} <span class="verdict-label">{}</span> — <q>{}</q>{}{}</li>'.format(
                 html.escape(effective, quote=True),
                 MARKERS.get(effective, "⚠️"),
                 html.escape(VERDICT_WORDS.get(effective, effective)),
@@ -297,8 +297,8 @@ def _card_html(sentence: Dict[str, Any]) -> str:
         '<details id="r-{}" class="receipt-card v-{}">'.format(
             sentence_id, html.escape(effective, quote=True)
         ),
-        '<summary>{} <span class="sid">{}</span> {}</summary>'.format(
-            marker, sentence_id, html.escape(_snippet(str(sentence.get("text") or "")))
+        '<summary>{} <span class="sid">{}</span> <span class="vlabel" lang="en">{}</span> {}</summary>'.format(
+            marker, sentence_id, html.escape(_label(sentence)), html.escape(_snippet(str(sentence.get("text") or "")))
         ),
         '<p class="verdict-word">{}</p>'.format(html.escape(
             "Partly backed: some parts have a verified receipt, the whole sentence does not"
@@ -349,6 +349,35 @@ def _card_html(sentence: Dict[str, Any]) -> str:
         chunks.append(_receipt_html(receipt))
     chunks.append("</details>")
     return "".join(chunks)
+
+
+LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$")
+HANGUL_RE = re.compile("[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]")
+KANA_RE = re.compile("[\u3040-\u30ff]")
+HAN_RE = re.compile("[\u3400-\u4dbf\u4e00-\u9fff]")
+
+
+def page_language(document: Dict[str, Any]) -> str:
+    """BCP 47 tag for <html lang>: the document's `language` field, else a guess from the sentences.
+
+    shortcut: the guess only tells Korean, Japanese and Chinese from everything else (read as English)
+    by script share; give `language` for any other language.
+    """
+    given = document.get("language")
+    if isinstance(given, str) and LANGUAGE_RE.match(given.strip()):
+        return given.strip()
+    text = " ".join(_visible(sentence.get("text")) for sentence in document.get("sentences") or []
+                    if isinstance(sentence, dict))
+    hangul, kana, han = (len(pattern.findall(text)) for pattern in (HANGUL_RE, KANA_RE, HAN_RE))
+    # A CJK character carries about two Latin letters (as in quote_weight), so it counts twice.
+    weight = (sum(1 for character in text if character.isalpha()) + hangul + kana + han) or 1
+    if 2 * hangul / weight >= 0.3:
+        return "ko"
+    if 2 * kana / weight >= 0.1:
+        return "ja"
+    if 2 * han / weight >= 0.3:
+        return "zh"
+    return "en"
 
 
 def _attention(sentences: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -516,6 +545,8 @@ a { color: inherit; }
 .sentence.v-contradicted { background: var(--red-bg); text-decoration: underline wavy; text-decoration-color: var(--red); text-underline-offset: .2em; }
 .part.v-supported { background: var(--green-bg); box-shadow: inset 0 -2px 0 var(--green); }
 .part.v-contradicted { box-shadow: inset 0 -2px 0 var(--red); }
+.claims q { font-weight: 600; }
+.claims q::before, .claims q::after { content: none; }
 .claims { margin: 0; padding-left: 1.25rem; }
 .claims li + li { margin-top: .35rem; }
 .claim.v-supported .verdict-label { color: var(--green); }
@@ -524,6 +555,10 @@ a { color: inherit; }
 .rid { color: var(--muted); font-size: .9em; font-variant-numeric: tabular-nums; }
 .sentence:hover, .sentence:focus-visible { outline: 2px solid var(--line); }
 main, header, footer, blockquote, .attention, summary { overflow-wrap: anywhere; }
+.vlabel { font-size: .85em; font-weight: 600; margin-right: .3em; }
+.receipt-card.v-supported > summary .vlabel { color: var(--green); }
+.receipt-card.v-contradicted > summary .vlabel { color: var(--red); }
+.receipt-card.v-unsupported > summary .vlabel, .receipt-card.v-unchecked > summary .vlabel { color: var(--amber); }
 .sid { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; margin-right: .2em; }
 .verdict-word { margin: .5rem 0 0; font-weight: 600; }
 .receipt-card.v-supported .verdict-word { color: var(--green); }
@@ -554,14 +589,14 @@ footer p { margin: .25rem 0; }
 
     output = [
         "<!doctype html>",
-        '<html lang="en"><head><meta charset="utf-8">',
+        '<html lang="{}"><head><meta charset="utf-8">'.format(page_language(document)),
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         "<title>{}</title><style>{}</style></head><body>".format(
             html.escape(str(title)), css
         ),
         "<header><h1>{}</h1>".format(html.escape(str(title))),
-        '<p class="checked">Checked {}</p>'.format(html.escape(str(checked_at))),
-        '<p class="summary">{}</p>'.format(html.escape(verdict_line)),
+        '<p class="checked" lang="en">Checked {}</p>'.format(html.escape(str(checked_at))),
+        '<p class="summary" lang="en">{}</p>'.format(html.escape(verdict_line)),
         (
             '<p class="attention">Offline check: quotes were matched against saved snapshots, '
             "not re-fetched pages. Re-run verify.py without --offline before trusting ✅.</p>"
@@ -583,7 +618,7 @@ footer p { margin: .25rem 0; }
     output.extend(
         [
             "</div>",
-            '<div class="legend"><span>✅ backed by a verified receipt</span>'
+            '<div class="legend" lang="en"><span>✅ backed by a verified receipt</span>'
             "<span>⚠️ no verified receipt</span>"
             "<span>❌ contradicted by a verified receipt</span></div>",
         ]
@@ -595,9 +630,10 @@ footer p { margin: .25rem 0; }
             effective = sentence.get("effective", "unchecked")
             reasons = _reasons(sentence)
             output.append(
-                '<li><a href="#r-{}">{} {}</a>{}</li>'.format(
+                '<li><a href="#r-{}">{} <span class="vlabel" lang="en">{}</span> {}</a>{}</li>'.format(
                     sentence_id,
                     MARKERS.get(effective, "⚠️"),
+                    html.escape(_label(sentence)),
                     _sentence_text(sentence.get("text")),
                     "".join(" — " + html.escape(_plain(part)) for part in reasons),
                 )
@@ -612,13 +648,16 @@ footer p { margin: .25rem 0; }
             marker = MARKERS.get(effective, "⚠️")
             if index:
                 output.append(" ")
+            label = html.escape(_label(sentence), quote=True)
             output.append(
                 '<a id="s-{}" href="#r-{}" class="sentence v-{}">{}'
-                '<span class="marker">{}</span></a>'.format(
+                '<span class="marker" role="img" aria-label="{}" title="{}">{}</span></a>'.format(
                     sentence_id,
                     sentence_id,
                     html.escape(effective, quote=True),
                     _sentence_text(sentence.get("text"), _claims(sentence)),
+                    label,
+                    label,
                     marker,
                 )
             )
@@ -633,7 +672,7 @@ footer p { margin: .25rem 0; }
     output.extend(
         [
             "</article></main>",
-            "<footer><p>Made with receipts</p>"
+            '<footer lang="en"><p>Made with receipts</p>'
             "<p>A receipt proves the quoted words were on the page when it was fetched; "
             "whether they back the sentence is the checker's judgement.</p></footer>",
             """<script>

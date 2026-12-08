@@ -78,6 +78,8 @@ The script also checks quotations already in the input. A quotation absent from 
 
 **SSRF guard.** Receipt URLs come from the text being checked, so the fetcher refuses internal addresses (loopback, private networks, cloud metadata) on the first request and on every redirect, and records why as `fetch_failed`.
 
+**Language and verdict words.** The page's `<html lang>` follows the text (a `language` field in receipts.json wins; otherwise Korean, Japanese or Chinese is detected from the script). Every verdict is also written in words ("backed", "no receipt", "contradicted", "partly backed") next to its emoji, and screen readers read the word.
+
 **Part-claims.** A sentence with several facts can list its phrases as `claims`, each tied to the receipts behind it. The sentence verdict follows the same rules as before (half backed stays ⚠️), but the page marks it "Partly backed" and colours each phrase by its own verdict, so a backed part no longer looks as bare as the unbacked one.
 
 ## Verdicts
