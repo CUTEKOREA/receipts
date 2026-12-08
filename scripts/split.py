@@ -84,7 +84,7 @@ def _line_spans(text: str) -> Iterable[Tuple[int, int, str]]:
 
 
 def paragraph_spans(text: str) -> List[Tuple[int, int, bool]]:
-    """Return paragraph spans and whether each is a heading."""
+    """Return paragraph spans and whether each is one entry as a whole (a table row)."""
     lines = list(_line_spans(text))
     result: List[Tuple[int, int, bool]] = []
     current: List[Tuple[int, int]] = []
@@ -128,8 +128,9 @@ def paragraph_spans(text: str) -> List[Tuple[int, int, bool]]:
         if TABLE_ROW_RE.match(line):
             flush()
             if not TABLE_RULE_RE.match(line):
+                # A row is one entry: its claim and its source cells stay together.
                 row_start, row_end = _trim_span(text, start, end)
-                result.append((row_start, row_end, False))
+                result.append((row_start, row_end, True))
             continue
         list_marker = LIST_RE.match(line)
         if list_marker:
@@ -160,7 +161,8 @@ def _protected_positions(value: str) -> set:
         for match in pattern.finditer(value):
             protect(match.start(), match.end())
     for abbreviation in COMMON_ABBREVIATIONS:
-        for match in re.finditer(re.escape(abbreviation), value, re.IGNORECASE):
+        # Must start a word: "ft." is not the end of "left.".
+        for match in re.finditer(r"(?<![^\W\d_])" + re.escape(abbreviation), value, re.IGNORECASE):
             protect(match.start(), match.end())
     for match in re.finditer(r"\b(?:v?\d+)(?:\.\d+)+\b", value, re.IGNORECASE):
         protect(match.start(), match.end())
@@ -172,6 +174,15 @@ def _protected_positions(value: str) -> set:
 def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
     value = text[start:end]
     protected = _protected_positions(value)
+    quotes = [
+        (match.start(), match.end())
+        for pattern in INLINE_QUOTE_PATTERNS
+        for match in pattern.finditer(value)
+    ]
+
+    def inside_quote(position: int) -> bool:
+        return any(left < position < right for left, right in quotes)
+
     boundaries = []
     for index, character in enumerate(value):
         if character not in TERMINALS:
@@ -186,8 +197,10 @@ def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
             continue
         # Step over closers after the mark: `."`, `.)`, `**…다.**`, `。」`.
         after = index + 1
-        while after < len(value) and value[after] in CLOSERS:
+        while after < len(value) and (value[after] in CLOSERS or value[after] in TERMINALS):
             after += 1
+        if inside_quote(after):
+            continue  # a nested quote closed (‘Done.’) but the outer one is still open
         if index in protected:
             # Inside an inline quote: end the sentence only after the quote closes and the next
             # word does not continue it in lower case ("…Circus." said Smith).
@@ -198,7 +211,7 @@ def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
                 continue
         if after == len(value) or value[after].isspace():
             boundaries.append(after)
-        elif character in CJK_TERMINALS and after not in protected:
+        elif character in CJK_TERMINALS:
             # CJK text puts no space after 。！？.
             boundaries.append(after)
 

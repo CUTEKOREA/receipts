@@ -39,6 +39,25 @@ class SplitTests(unittest.TestCase):
             ["생산의 **83.23%는 피뿔고둥이다.**", "참골뱅이는 7.91%다."],
         )
 
+    def test_codex_review_cases(self):
+        self.assertEqual(self._texts("She left. He stayed.\n"), ["She left.", "He stayed."])
+        nested = "He said “The label is ‘Done.’ Then it changed.” Next.\n"
+        self.assertEqual(
+            self._texts(nested), ["He said “The label is ‘Done.’ Then it changed.”", "Next."]
+        )
+        self.assertEqual(
+            splitter.split_document(nested, "x")["sentences"][0]["inline_quotes"],
+            ["The label is ‘Done.’ Then it changed."],
+        )
+        self.assertEqual(
+            self._texts("第一句。「第二句。」第三句。\n"), ["第一句。", "「第二句。」", "第三句。"]
+        )
+        self.assertEqual(self._texts("本当！？次。\n"), ["本当！？", "次。"])
+        self.assertEqual(
+            self._texts("| Claim | Source |\n|---|---|\n| Sales rose. Costs fell. | report |\n"),
+            ["| Claim | Source |", "| Sales rose. Costs fell. | report |"],
+        )
+
     def test_tables_one_row_each_rule_dropped(self):
         texts = self._texts("| Country | t |\n|---|---:|\n| UK | 16,511 |\n| FR | 7,696 |\n")
         self.assertEqual(texts, ["| Country | t |", "| UK | 16,511 |", "| FR | 7,696 |"])

@@ -54,12 +54,15 @@ def _source(url: str) -> str:
     return url
 
 
-EMPHASIS_RE = re.compile(r"(\*\*|__)(.+?)\1|`([^`\n]+)`")
+# `**` may sit inside a word (**83%**는); `__` may not (user__quota__enabled stays as written).
+EMPHASIS_RE = re.compile(
+    r"\*\*(?=\S)(.+?)(?<=\S)\*\*|(?<!\w)__(?=\S)(.+?)(?<=\S)__(?!\w)|`([^`\n]+)`"
+)
 
 
 def _plain(value: str) -> str:
     """Drop Markdown emphasis and code marks, keep their text."""
-    return EMPHASIS_RE.sub(lambda match: match.group(2) or match.group(3), value)
+    return EMPHASIS_RE.sub(lambda match: next(group for group in match.groups() if group), value)
 
 
 def _sentence_text(value: Any) -> str:

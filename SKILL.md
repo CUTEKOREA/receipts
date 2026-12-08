@@ -30,7 +30,7 @@ python3 "$SKILL/scripts/split.py" draft.md -o receipts-out/receipts.json
 
 You get every sentence with a stable id (`s1`, `s2`, …), its offsets, a `hint` (`claim` / `context`),
 the links the text already cites (`cited`) and the quoted spans inside it (`inline_quotes`).
-Markdown headings are left out; each list item and each table row is its own entry.
+Markdown headings are left out; each list item starts a new sentence, and each table row is one entry.
 Text pasted into the chat: save it to `receipts-out/input.md` first, unchanged.
 
 ## Step 2 — Check the text's own citations first (script)

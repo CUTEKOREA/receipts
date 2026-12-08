@@ -121,6 +121,13 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("No flag here.</a> —", page)
         self.assertNotIn("NOT on the cited page", page)
 
+    def test_intraword_underscores_kept(self):
+        from render import _sentence_text
+        self.assertEqual(
+            _sentence_text("The flag user__quota__enabled is __off__."),
+            "The flag user__quota__enabled is off.",
+        )
+
     def test_offline_run_is_labelled(self):
         from render import render_document
         page = render_document({"schema": "receipts/1", "verified_with": "offline-snapshots", "sentences": []})
