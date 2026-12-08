@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Verify receipt quotes against freshly fetched or offline snapshots."""
+
+import argparse
+import json
+import os
+import sys
+from typing import Any, Dict, List, Sequence, Tuple
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+from receipts_lib import (
+    FetchResult,
+    fetch_url,
+    match_quote,
+    read_snapshot,
+    snapshot_paths,
+    write_snapshot,
+)
+
+
+VERDICTS = {"supported", "unsupported", "contradicted", "not_a_claim"}
+STANCES = {"supports", "contradicts"}
+
+
+class InputError(Exception):
+    pass
+
+
+def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Fetch sources and verify quotes in a receipts/1 file."
+    )
+    parser.add_argument("receipts", help="receipts/1 JSON file")
+    parser.add_argument("--sources", required=True, help="snapshot directory")
+    parser.add_argument(
+        "--offline", action="store_true", help="use snapshots without network access"
+    )
+    parser.add_argument("-o", "--output", help="output path (default: rewrite RECEIPTS)")
+    return parser.parse_args(argv)
+
+
+def _validate(document: Any) -> List[Dict[str, Any]]:
+    if not isinstance(document, dict):
+        raise InputError("top level must be an object")
+    if document.get("schema") != "receipts/1":
+        raise InputError("wrong schema: expected receipts/1")
+    sentences = document.get("sentences")
+    if not isinstance(sentences, list):
+        raise InputError("sentences must be a list")
+    for index, sentence in enumerate(sentences, 1):
+        if not isinstance(sentence, dict):
+            raise InputError("sentence {} must be an object".format(index))
+        sentence_id = sentence.get("id") or "sentence {}".format(index)
+        verdict = sentence.get("verdict")
+        if verdict is not None and verdict not in VERDICTS:
+            raise InputError("{}: unknown verdict {!r}".format(sentence_id, verdict))
+        if verdict == "contradicted" and not sentence.get("correction"):
+            raise InputError("{}: contradicted requires correction".format(sentence_id))
+        receipts = sentence.get("receipts", [])
+        if not isinstance(receipts, list):
+            raise InputError("{}: receipts must be a list".format(sentence_id))
+        for receipt_index, receipt in enumerate(receipts, 1):
+            if not isinstance(receipt, dict):
+                raise InputError(
+                    "{} receipt {} must be an object".format(sentence_id, receipt_index)
+                )
+            stance = receipt.get("stance")
+            if stance not in STANCES:
+                raise InputError(
+                    "{} receipt {}: unknown stance {!r}".format(
+                        sentence_id, receipt_index, stance
+                    )
+                )
+            for field in ("url", "quote"):
+                if not isinstance(receipt.get(field), str) or not receipt[field]:
+                    raise InputError(
+                        "{} receipt {}: missing {}".format(
+                            sentence_id, receipt_index, field
+                        )
+                    )
+        cited = sentence.get("cited", [])
+        inline_quotes = sentence.get("inline_quotes", [])
+        if not isinstance(cited, list) or not isinstance(inline_quotes, list):
+            raise InputError(
+                "{}: cited and inline_quotes must be lists".format(sentence_id)
+            )
+        for citation in cited:
+            if not isinstance(citation, dict) or not isinstance(
+                citation.get("url"), str
+            ):
+                raise InputError("{}: invalid cited entry".format(sentence_id))
+        if not all(isinstance(quote, str) for quote in inline_quotes):
+            raise InputError("{}: invalid inline quote".format(sentence_id))
+    return sentences
+
+
+def _all_urls(sentences: List[Dict[str, Any]]) -> List[str]:
+    seen = set()
+    urls = []
+    for sentence in sentences:
+        for receipt in sentence.get("receipts", []):
+            url = receipt["url"]
+            if url not in seen:
+                seen.add(url)
+                urls.append(url)
+        for citation in sentence.get("cited", []):
+            url = citation["url"]
+            if url not in seen:
+                seen.add(url)
+                urls.append(url)
+    return urls
+
+
+def _snapshot_relative(url: str, sources: str, destination: str) -> str:
+    text_path, _ = snapshot_paths(url, sources)
+    destination_dir = os.path.dirname(os.path.abspath(destination))
+    return os.path.relpath(os.path.abspath(text_path), destination_dir)
+
+
+def _effective(sentence: Dict[str, Any]) -> Tuple[str, List[str]]:
+    verdict = sentence.get("verdict")
+    receipts = sentence.get("receipts", [])
+    flags = []
+    if verdict is None:
+        effective = "unchecked"
+        flags.append("unchecked")
+    elif verdict == "unsupported":
+        effective = "unsupported"
+    elif verdict == "not_a_claim":
+        effective = "not_a_claim"
+    else:
+        required_stance = "supports" if verdict == "supported" else "contradicts"
+        qualifying = any(
+            receipt.get("status") == "verified"
+            and receipt.get("stance") == required_stance
+            for receipt in receipts
+        )
+        if qualifying:
+            effective = verdict
+        else:
+            effective = "unsupported"
+            if any(receipt.get("status") == "not_found" for receipt in receipts):
+                flags.append("fake_receipt")
+            else:
+                flags.append("unverifiable_receipt")
+    return effective, flags
+
+
+def verify_document(
+    document: Dict[str, Any],
+    sources: str,
+    destination: str,
+    offline: bool = False,
+) -> Tuple[Dict[str, Any], List[str], bool]:
+    sentences = _validate(document)
+    results: Dict[str, FetchResult] = {}
+    for url in _all_urls(sentences):
+        result = read_snapshot(url, sources) if offline else fetch_url(url)
+        if not offline:
+            write_snapshot(result, sources)
+        results[url] = result
+
+    problem_lines = []
+    exit_problem = False
+    for sentence in sentences:
+        sentence_id = sentence.get("id", "?")
+        receipts = sentence.get("receipts", [])
+        for index, receipt in enumerate(receipts, 1):
+            result = results[receipt["url"]]
+            status = match_quote(receipt["quote"], result.text) if result.ok else "fetch_failed"
+            receipt["status"] = status
+            receipt["snapshot"] = _snapshot_relative(
+                receipt["url"], sources, destination
+            )
+            receipt["fetched_at"] = result.fetched_at
+            receipt["detail"] = result.detail if status == "fetch_failed" else None
+            if status != "verified":
+                suffix = ""
+                if receipt["detail"]:
+                    suffix = " ({})".format(receipt["detail"])
+                problem_lines.append(
+                    "{} receipt {}: {} — {}{}".format(
+                        sentence_id, index, status, receipt["url"], suffix
+                    )
+                )
+            if status == "not_found":
+                exit_problem = True
+
+        cited_checks = []
+        cited_missing = False
+        citations = sentence.get("cited", [])
+        inline_quotes = sentence.get("inline_quotes", [])
+        for quote in inline_quotes:
+            quote_checks = []
+            for citation in citations:
+                result = results[citation["url"]]
+                status = (
+                    match_quote(quote, result.text) if result.ok else "fetch_failed"
+                )
+                row = {
+                    "url": citation["url"],
+                    "quote": quote,
+                    "status": status,
+                }
+                if status == "fetch_failed":
+                    row["detail"] = result.detail
+                cited_checks.append(row)
+                quote_checks.append((result.ok, status))
+            if quote_checks and all(
+                fetched and status == "not_found"
+                for fetched, status in quote_checks
+            ):
+                cited_missing = True
+        sentence["cited_checks"] = cited_checks
+        effective, flags = _effective(sentence)
+        if cited_missing:
+            flags.append("cited_quote_missing")
+            if effective == "supported":
+                effective = "unsupported"
+            problem_lines.append(
+                "{} cited_quote_missing — quoted words absent from all cited pages".format(
+                    sentence_id
+                )
+            )
+            exit_problem = True
+        sentence["effective"] = effective
+        sentence["flags"] = flags
+
+    effective_counts = {
+        name: sum(1 for sentence in sentences if sentence["effective"] == name)
+        for name in (
+            "supported",
+            "unsupported",
+            "contradicted",
+            "not_a_claim",
+            "unchecked",
+        )
+    }
+    all_receipts = [
+        receipt
+        for sentence in sentences
+        for receipt in sentence.get("receipts", [])
+    ]
+    document["summary"] = {
+        "sentences": len(sentences),
+        "claims": len(sentences) - effective_counts["not_a_claim"],
+        **effective_counts,
+        "receipts": len(all_receipts),
+        "verified": sum(
+            1 for receipt in all_receipts if receipt["status"] == "verified"
+        ),
+        "not_found": sum(
+            1 for receipt in all_receipts if receipt["status"] == "not_found"
+        ),
+        "fetch_failed": sum(
+            1 for receipt in all_receipts if receipt["status"] == "fetch_failed"
+        ),
+    }
+    return document, problem_lines, exit_problem
+
+
+def _write_json(path: str, document: Dict[str, Any]) -> None:
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(document, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+    os.replace(temporary, path)
+
+
+def main(argv: Sequence[str] = None) -> int:
+    args = parse_args(argv)
+    destination = args.output or args.receipts
+    try:
+        with open(args.receipts, "r", encoding="utf-8") as handle:
+            document = json.load(handle)
+        document, problems, exit_problem = verify_document(
+            document, args.sources, destination, args.offline
+        )
+        _write_json(destination, document)
+    except (OSError, UnicodeError, json.JSONDecodeError, InputError) as error:
+        print("verify.py: {}".format(error), file=sys.stderr)
+        return 2
+
+    for problem in problems:
+        print(problem)
+    summary = document["summary"]
+    print(
+        "Summary: {sentences} sentences, {claims} claims, {supported} supported, "
+        "{unsupported} unsupported, {contradicted} contradicted, "
+        "{unchecked} unchecked; {verified}/{receipts} receipts verified".format(
+            **summary
+        )
+    )
+    return 1 if exit_problem else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

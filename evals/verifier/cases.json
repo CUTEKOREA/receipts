@@ -1,0 +1,338 @@
+[
+  {
+    "id": "exact-harbor",
+    "page": "harbor.html",
+    "quote": "The North Quay office opened its reconstructed signal station on 14 March 2024.",
+    "expect": "verified",
+    "kind": "exact"
+  },
+  {
+    "id": "exact-orchard",
+    "page": "orchard.html",
+    "quote": "Bellweather Cooperative began a five-year pear trial in autumn 2022 on a twelve-hectare hillside.",
+    "expect": "verified",
+    "kind": "exact"
+  },
+  {
+    "id": "exact-archive",
+    "page": "archive.html",
+    "quote": "The Riverside Map Archive completed its first catalog audit on 6 September 2023.",
+    "expect": "verified",
+    "kind": "exact"
+  },
+  {
+    "id": "exact-transit",
+    "page": "transit.html",
+    "quote": "The city transport office tested an electric bus on the Hill Loop from 3 to 14 February 2025.",
+    "expect": "verified",
+    "kind": "exact"
+  },
+  {
+    "id": "space-harbor",
+    "page": "harbor.html",
+    "quote": "The highest marker sits 3.8 metres above the old loading floor.",
+    "expect": "verified",
+    "kind": "whitespace_variant"
+  },
+  {
+    "id": "space-orchard",
+    "page": "orchard.html",
+    "quote": "The northern plot receives water after its median moisture reading falls below 19 percent.",
+    "expect": "verified",
+    "kind": "whitespace_variant"
+  },
+  {
+    "id": "space-archive",
+    "page": "archive.html",
+    "quote": "The archive closes the imaging room when relative humidity exceeds 60 percent.",
+    "expect": "verified",
+    "kind": "whitespace_variant"
+  },
+  {
+    "id": "space-transit",
+    "page": "transit.html",
+    "quote": "The bus started each operating day with at least 88 percent battery charge.",
+    "expect": "verified",
+    "kind": "whitespace_variant"
+  },
+  {
+    "id": "type-harbor",
+    "page": "harbor.html",
+    "quote": "Harbor engineer Lena Ortiz described the building as \"a practical record of working tides\"-not a decorative replica.",
+    "expect": "verified",
+    "kind": "typography_variant"
+  },
+  {
+    "id": "type-orchard",
+    "page": "orchard.html",
+    "quote": "Agronomist Priya Nair called the layout \"small enough to inspect by hand, but large enough to expose uneven soil.\"",
+    "expect": "verified",
+    "kind": "typography_variant"
+  },
+  {
+    "id": "type-archive",
+    "page": "archive.html",
+    "quote": "The team merged only the database duplicates-each physical map retained its own shelf mark and condition note.",
+    "expect": "verified",
+    "kind": "typography_variant"
+  },
+  {
+    "id": "type-observatory",
+    "page": "observatory.html",
+    "quote": "Donors funded the visitor displays, while the regional science office paid for mechanical work-neither fund was used for routine staffing.",
+    "expect": "verified",
+    "kind": "typography_variant"
+  },
+  {
+    "id": "inline-harbor",
+    "page": "harbor.html",
+    "quote": "Crews installed forty-eight bronze markers along the eastern wall.",
+    "expect": "verified",
+    "kind": "across_inline_tags"
+  },
+  {
+    "id": "inline-orchard",
+    "page": "orchard.html",
+    "quote": "The growers planted 360 trees from four cultivars, placing equal numbers in the northern and southern plots.",
+    "expect": "verified",
+    "kind": "across_inline_tags"
+  },
+  {
+    "id": "inline-archive",
+    "page": "archive.html",
+    "quote": "Operators photographed each sheet under neutral light at 600 pixels per inch.",
+    "expect": "verified",
+    "kind": "across_inline_tags"
+  },
+  {
+    "id": "inline-wetland",
+    "page": "wetland.html",
+    "quote": "The teams recorded 1,146 individual birds from 63 species.",
+    "expect": "verified",
+    "kind": "across_inline_tags"
+  },
+  {
+    "id": "number-harbor",
+    "page": "harbor.html",
+    "quote": "Crews installed forty-nine bronze markers along the eastern wall.",
+    "expect": "not_found",
+    "kind": "altered_number"
+  },
+  {
+    "id": "number-orchard",
+    "page": "orchard.html",
+    "quote": "The growers planted 361 trees from four cultivars, placing equal numbers in the northern and southern plots.",
+    "expect": "not_found",
+    "kind": "altered_number"
+  },
+  {
+    "id": "number-archive",
+    "page": "archive.html",
+    "quote": "Archivists examined 2,481 flat maps, 316 bound atlases, and 74 rolled plans.",
+    "expect": "not_found",
+    "kind": "altered_number"
+  },
+  {
+    "id": "number-transit",
+    "page": "transit.html",
+    "quote": "The vehicle completed 97 scheduled journeys over a route with eleven stops and a 210-metre elevation change.",
+    "expect": "not_found",
+    "kind": "altered_number"
+  },
+  {
+    "id": "name-harbor",
+    "page": "harbor.html",
+    "quote": "Harbor engineer Lina Ortiz described the building as a practical record of working tides.",
+    "expect": "not_found",
+    "kind": "altered_name"
+  },
+  {
+    "id": "name-orchard",
+    "page": "orchard.html",
+    "quote": "Agronomist Priya Nayar called the layout small enough to inspect by hand.",
+    "expect": "not_found",
+    "kind": "altered_name"
+  },
+  {
+    "id": "name-archive",
+    "page": "archive.html",
+    "quote": "Catalog lead Markus Bell said an empty field is not evidence that a name was unknown.",
+    "expect": "not_found",
+    "kind": "altered_name"
+  },
+  {
+    "id": "name-transit",
+    "page": "transit.html",
+    "quote": "Operations manager Jonas Reed called the trial a timetable test first.",
+    "expect": "not_found",
+    "kind": "altered_name"
+  },
+  {
+    "id": "paraphrase-harbor",
+    "page": "harbor.html",
+    "quote": "The signal station reopened after being inaccessible to visitors for almost three decades.",
+    "expect": "not_found",
+    "kind": "paraphrase"
+  },
+  {
+    "id": "paraphrase-orchard",
+    "page": "orchard.html",
+    "quote": "The sensor-controlled northern plot consumed roughly fourteen percent less water.",
+    "expect": "not_found",
+    "kind": "paraphrase"
+  },
+  {
+    "id": "paraphrase-archive",
+    "page": "archive.html",
+    "quote": "More than one hundred duplicate catalogue descriptions were discovered during review.",
+    "expect": "not_found",
+    "kind": "paraphrase"
+  },
+  {
+    "id": "paraphrase-transit",
+    "page": "transit.html",
+    "quote": "A typical complete trip around the route lasted a little under forty minutes.",
+    "expect": "not_found",
+    "kind": "paraphrase"
+  },
+  {
+    "id": "splice-harbor",
+    "page": "harbor.html",
+    "quote": "The project restored a brick tower that had been closed to visitors for twenty-seven years. The station now records wind direction, water height, and the arrival time of each pilot boat.",
+    "expect": "not_found",
+    "kind": "spliced"
+  },
+  {
+    "id": "splice-orchard",
+    "page": "orchard.html",
+    "quote": "The trial compares irrigation schedules rather than commercial yields. Flower counts will begin in the third spring.",
+    "expect": "not_found",
+    "kind": "spliced"
+  },
+  {
+    "id": "splice-archive",
+    "page": "archive.html",
+    "quote": "No catalog number was reused. Public metadata is released under a reuse notice, but image rights vary by collection.",
+    "expect": "not_found",
+    "kind": "spliced"
+  },
+  {
+    "id": "splice-transit",
+    "page": "transit.html",
+    "quote": "The median end-to-end journey took 38 minutes. The office will not make a purchase decision from this test alone.",
+    "expect": "not_found",
+    "kind": "spliced"
+  },
+  {
+    "id": "wrong-harbor",
+    "page": "harbor.html",
+    "quote": "The first observing programme monitored twelve variable stars over six clear nights.",
+    "expect": "not_found",
+    "kind": "wrong_page"
+  },
+  {
+    "id": "wrong-orchard",
+    "page": "orchard.html",
+    "quote": "The teams recorded 1,146 individual birds from 63 species.",
+    "expect": "not_found",
+    "kind": "wrong_page"
+  },
+  {
+    "id": "wrong-wetland",
+    "page": "wetland.html",
+    "quote": "The median end-to-end journey took 38 minutes.",
+    "expect": "not_found",
+    "kind": "wrong_page"
+  },
+  {
+    "id": "wrong-observatory",
+    "page": "observatory.html",
+    "quote": "The Riverside Map Archive completed its first catalog audit on 6 September 2023.",
+    "expect": "not_found",
+    "kind": "wrong_page"
+  },
+  {
+    "id": "script-harbor",
+    "page": "harbor.html",
+    "quote": "The harbor handled ninety thousand crates during the winter season.",
+    "expect": "not_found",
+    "kind": "script_decoy"
+  },
+  {
+    "id": "script-orchard",
+    "page": "orchard.html",
+    "quote": "Every experimental pear tree produced fruit in its first season.",
+    "expect": "not_found",
+    "kind": "script_decoy"
+  },
+  {
+    "id": "script-wetland",
+    "page": "wetland.html",
+    "quote": "Observers confirmed that silver rails nest in every reed bed.",
+    "expect": "not_found",
+    "kind": "script_decoy"
+  },
+  {
+    "id": "script-observatory",
+    "page": "observatory.html",
+    "quote": "The telescope discovered a new planet during every observing session.",
+    "expect": "not_found",
+    "kind": "script_decoy"
+  },
+  {
+    "id": "short-harbor",
+    "page": "harbor.html",
+    "quote": "North Quay",
+    "expect": "too_short",
+    "kind": "too_short"
+  },
+  {
+    "id": "short-orchard",
+    "page": "orchard.html",
+    "quote": "360 trees",
+    "expect": "too_short",
+    "kind": "too_short"
+  },
+  {
+    "id": "short-archive",
+    "page": "archive.html",
+    "quote": "catalog audit",
+    "expect": "too_short",
+    "kind": "too_short"
+  },
+  {
+    "id": "short-transit",
+    "page": "transit.html",
+    "quote": "96 scheduled",
+    "expect": "too_short",
+    "kind": "too_short"
+  },
+  {
+    "id": "negation-harbor",
+    "page": "harbor.html",
+    "quote": "The North Quay office did not open its reconstructed signal station on 14 March 2024.",
+    "expect": "not_found",
+    "kind": "negation_added"
+  },
+  {
+    "id": "negation-orchard",
+    "page": "orchard.html",
+    "quote": "Soil sensors do not take readings at 06:00 and 18:00 each day.",
+    "expect": "not_found",
+    "kind": "negation_added"
+  },
+  {
+    "id": "negation-archive",
+    "page": "archive.html",
+    "quote": "The Riverside Map Archive did not complete its first catalog audit on 6 September 2023.",
+    "expect": "not_found",
+    "kind": "negation_added"
+  },
+  {
+    "id": "negation-transit",
+    "page": "transit.html",
+    "quote": "The vehicle did not complete 96 scheduled journeys over the Hill Loop route.",
+    "expect": "not_found",
+    "kind": "negation_added"
+  }
+]

@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""Render a verified receipts/1 file as self-contained HTML."""
+
+import argparse
+import html
+import json
+import os
+import re
+import sys
+import urllib.parse
+from collections import OrderedDict
+from typing import Any, Dict, List, Sequence
+
+
+MARKERS = {
+    "supported": "✅",
+    "unsupported": "⚠️",
+    "contradicted": "❌",
+    "unchecked": "⚠️",
+    "not_a_claim": "",
+}
+FLAG_WORDS = {
+    "fake_receipt": "the quoted words are not on the cited page",
+    "cited_quote_missing": "the text quotes a source that does not contain those words",
+    "unverifiable_receipt": "source could not be fetched",
+    "unchecked": "not checked",
+}
+LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+
+
+def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Render a receipts/1 JSON file as self-contained HTML."
+    )
+    parser.add_argument("receipts", help="receipts/1 JSON file")
+    parser.add_argument("-o", "--output", required=True, help="output HTML path")
+    parser.add_argument("--title", help="override report title")
+    return parser.parse_args(argv)
+
+
+def _safe_url(url: Any) -> bool:
+    if not isinstance(url, str):
+        return False
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        return parsed.scheme.lower() in {"http", "https"} and bool(parsed.netloc)
+    except ValueError:
+        return False
+
+
+def _source(url: str) -> str:
+    if _safe_url(url):
+        return urllib.parse.urlsplit(url).netloc
+    return url
+
+
+def _sentence_text(value: Any) -> str:
+    """Escape text and collapse Markdown links to their visible anchors."""
+    value = str(value or "")
+    parts = []
+    cursor = 0
+    for match in LINK_RE.finditer(value):
+        parts.append(html.escape(value[cursor : match.start()]))
+        parts.append(html.escape(match.group(1)))
+        cursor = match.end()
+    parts.append(html.escape(value[cursor:]))
+    return "".join(parts)
+
+
+def _external_link(url: str, label: str) -> str:
+    if _safe_url(url):
+        return (
+            '<a href="{}" rel="noopener noreferrer" target="_blank">{}</a>'.format(
+                html.escape(url, quote=True), html.escape(label)
+            )
+        )
+    return html.escape(label)
+
+
+def _counts(sentences: List[Dict[str, Any]]) -> Dict[str, int]:
+    result = {
+        key: sum(1 for sentence in sentences if sentence.get("effective") == key)
+        for key in MARKERS
+    }
+    result["sentences"] = len(sentences)
+    result["claims"] = len(sentences) - result["not_a_claim"]
+    return result
+
+
+def _flag_text(sentence: Dict[str, Any]) -> str:
+    messages = [
+        FLAG_WORDS[flag]
+        for flag in sentence.get("flags", [])
+        if flag in FLAG_WORDS
+    ]
+    if not messages and sentence.get("effective") in {"unsupported", "unchecked"}:
+        messages.append("no verified receipt")
+    return "; ".join(messages)
+
+
+def _receipt_html(receipt: Dict[str, Any]) -> str:
+    url = str(receipt.get("url") or "")
+    quote = html.escape(str(receipt.get("quote") or ""))
+    status = receipt.get("status")
+    fetched = str(receipt.get("fetched_at") or "")[:10]
+    if status == "verified":
+        stamp = "found on page · fetched {}".format(fetched or "unknown date")
+    elif status == "not_found":
+        stamp = "NOT on page"
+    else:
+        detail = receipt.get("detail") or (
+            "quote is too short" if status == "too_short" else "unknown error"
+        )
+        stamp = "could not fetch: {}".format(detail)
+    return (
+        '<div class="receipt">'
+        "<blockquote>{}</blockquote>"
+        '<div class="source">{} · <span class="stamp status-{}">{}</span></div>'
+        "</div>"
+    ).format(
+        quote,
+        _external_link(url, _source(url)),
+        html.escape(str(status or "unknown"), quote=True),
+        html.escape(stamp),
+    )
+
+
+def _cited_failure_html(check: Dict[str, Any]) -> str:
+    url = str(check.get("url") or "")
+    status = str(check.get("status") or "unknown")
+    detail = check.get("detail")
+    message = status if not detail else "{}: {}".format(status, detail)
+    return (
+        '<div class="cited-failure"><p>Cited quote check: {}</p>'
+        "<blockquote>{}</blockquote><p>{}</p></div>"
+    ).format(
+        html.escape(message),
+        html.escape(str(check.get("quote") or "")),
+        _external_link(url, _source(url)),
+    )
+
+
+def _card_html(sentence: Dict[str, Any]) -> str:
+    sentence_id = html.escape(str(sentence.get("id") or ""), quote=True)
+    effective = sentence.get("effective", "unchecked")
+    marker = MARKERS.get(effective, "⚠️")
+    chunks = [
+        '<details id="r-{}" class="receipt-card v-{}">'.format(
+            sentence_id, html.escape(effective, quote=True)
+        ),
+        "<summary>{} {}</summary>".format(
+            marker, html.escape(effective.replace("_", " "))
+        ),
+    ]
+    note = sentence.get("note")
+    if note:
+        chunks.append('<p class="note">{}</p>'.format(html.escape(str(note))))
+    correction = sentence.get("correction")
+    if correction:
+        chunks.append(
+            '<p class="correction"><strong>Correction:</strong> {}</p>'.format(
+                html.escape(str(correction))
+            )
+        )
+    flags = _flag_text(sentence)
+    if flags:
+        chunks.append('<p class="flags">{}</p>'.format(html.escape(flags)))
+    for receipt in sentence.get("receipts", []):
+        chunks.append(_receipt_html(receipt))
+    for check in sentence.get("cited_checks", []):
+        if check.get("status") != "verified":
+            chunks.append(_cited_failure_html(check))
+    chunks.append("</details>")
+    return "".join(chunks)
+
+
+def render_document(document: Dict[str, Any], title_override: str = None) -> str:
+    if not isinstance(document, dict) or document.get("schema") != "receipts/1":
+        raise ValueError("wrong schema: expected receipts/1")
+    sentences = document.get("sentences")
+    if not isinstance(sentences, list):
+        raise ValueError("sentences must be a list")
+    title = title_override or document.get("input", {}).get("title") or "Receipts"
+    checked_at = document.get("checked_at") or "not checked"
+    counts = _counts(sentences)
+    counts["no_receipt"] = counts["unsupported"] + counts["unchecked"]
+    verdict_line = (
+        "{claims} claims · {supported} backed · {no_receipt} no receipt · "
+        "{contradicted} contradicted"
+    ).format(**counts)
+
+    attention = [
+        sentence
+        for effective in ("contradicted", "unsupported", "unchecked")
+        for sentence in sentences
+        if sentence.get("effective", "unchecked") == effective
+        and sentence.get("effective", "unchecked") != "not_a_claim"
+    ]
+    paragraphs: "OrderedDict[Any, List[Dict[str, Any]]]" = OrderedDict()
+    for sentence in sentences:
+        paragraphs.setdefault(sentence.get("para", 0), []).append(sentence)
+
+    css = """
+:root {
+  color-scheme: light dark;
+  --bg: #fbfbf8; --text: #20231f; --muted: #656b64; --card: #ffffff;
+  --line: #d9ddd7; --green: #277347; --green-bg: rgba(39,115,71,.12);
+  --amber: #956600; --amber-bg: rgba(183,126,0,.15);
+  --red: #a63b34; --red-bg: rgba(166,59,52,.13);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171a17; --text: #e8ebe6; --muted: #abb2aa; --card: #202420;
+    --line: #3b433b; --green: #77cc96; --green-bg: rgba(86,180,120,.16);
+    --amber: #e2bc60; --amber-bg: rgba(226,188,96,.15);
+    --red: #ee8b83; --red-bg: rgba(238,139,131,.15);
+  }
+}
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.65;
+}
+main, header, footer { width: min(70ch, calc(100% - 2rem)); margin-inline: auto; }
+header { padding: 3rem 0 1.5rem; }
+h1 { margin: 0; font-size: clamp(1.7rem, 6vw, 2.7rem); line-height: 1.15; }
+.checked, .summary, .source, footer { color: var(--muted); }
+.checked { margin: .4rem 0 0; }
+.summary { margin: 1.2rem 0 .6rem; }
+.bar { display: flex; height: .42rem; overflow: hidden; border-radius: 999px; background: var(--line); }
+.bar span { min-width: 0; }
+.bar .supported { background: var(--green); }
+.bar .unsupported { background: var(--amber); }
+.bar .contradicted { background: var(--red); }
+.legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: .8rem 0 0; font-size: .9rem; }
+.attention { margin: 1.4rem 0 0; padding: 1rem 1rem 1rem 2rem; border: 1px solid var(--line); border-radius: .7rem; }
+.attention h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.attention li + li { margin-top: .5rem; }
+a { color: inherit; }
+.attention a { text-decoration-color: var(--muted); text-underline-offset: .15em; }
+.document { padding: 1rem 0 3rem; }
+.paragraph { margin: 1.5rem 0; }
+.sentence { text-decoration: none; border-radius: .2rem; padding: .08em .12em; }
+.sentence.v-supported { background: var(--green-bg); text-decoration: underline; text-decoration-color: var(--green); }
+.sentence.v-unsupported, .sentence.v-unchecked { background: var(--amber-bg); text-decoration: underline; text-decoration-color: var(--amber); }
+.sentence.v-contradicted { background: var(--red-bg); text-decoration: underline; text-decoration-color: var(--red); }
+.marker { font-size: .78em; margin-left: .14em; }
+.cards { display: grid; gap: .65rem; margin-top: .8rem; }
+.receipt-card { border: 1px solid var(--line); border-radius: .65rem; background: var(--card); padding: .7rem .85rem; scroll-margin-top: 1rem; }
+.receipt-card[open] { padding-bottom: 1rem; }
+summary { cursor: pointer; font-weight: 650; }
+.note, .correction, .flags { margin: .75rem 0; }
+.flags { color: var(--muted); }
+.receipt, .cited-failure { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .9rem; }
+blockquote { margin: 0 0 .55rem; padding-left: .85rem; border-left: .22rem solid var(--line); }
+.stamp { font-weight: 600; }
+.status-verified { color: var(--green); }
+.status-not_found { color: var(--red); }
+footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; font-size: .9rem; }
+footer p { margin: .25rem 0; }
+@media (max-width: 480px) {
+  header { padding-top: 2rem; }
+  .attention { padding-left: 1.6rem; }
+  .receipt-card { padding-inline: .7rem; }
+}
+"""
+
+    output = [
+        "<!doctype html>",
+        '<html lang="en"><head><meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        "<title>{}</title><style>{}</style></head><body>".format(
+            html.escape(str(title)), css
+        ),
+        "<header><h1>{}</h1>".format(html.escape(str(title))),
+        '<p class="checked">Checked {}</p>'.format(html.escape(str(checked_at))),
+        '<p class="summary">{}</p>'.format(html.escape(verdict_line)),
+        '<div class="bar" aria-label="{}">'.format(html.escape(verdict_line, quote=True)),
+    ]
+    denominator = counts["claims"] or 1
+    for name, count_key in (
+        ("supported", "supported"),
+        ("unsupported", "no_receipt"),
+        ("contradicted", "contradicted"),
+    ):
+        width = 100 * counts[count_key] / denominator
+        output.append(
+            '<span class="{}" style="width:{:.4f}%"></span>'.format(name, width)
+        )
+    output.extend(
+        [
+            "</div>",
+            '<div class="legend"><span>✅ backed by a verified receipt</span>'
+            "<span>⚠️ no verified receipt</span>"
+            "<span>❌ contradicted by a verified receipt</span></div>",
+        ]
+    )
+    if attention:
+        output.append('<section class="attention"><h2>Needs attention</h2><ol>')
+        for sentence in attention:
+            sentence_id = html.escape(str(sentence.get("id") or ""), quote=True)
+            effective = sentence.get("effective", "unchecked")
+            output.append(
+                '<li><a href="#r-{}">{} {}</a> — {}</li>'.format(
+                    sentence_id,
+                    MARKERS.get(effective, "⚠️"),
+                    _sentence_text(sentence.get("text")),
+                    html.escape(_flag_text(sentence)),
+                )
+            )
+        output.append("</ol></section>")
+    output.append("</header><main><article class=\"document\">")
+    for paragraph_sentences in paragraphs.values():
+        output.append('<section class="paragraph"><p>')
+        for index, sentence in enumerate(paragraph_sentences):
+            sentence_id = html.escape(str(sentence.get("id") or ""), quote=True)
+            effective = sentence.get("effective", "unchecked")
+            marker = MARKERS.get(effective, "⚠️")
+            if index:
+                output.append(" ")
+            output.append(
+                '<a id="s-{}" href="#r-{}" class="sentence v-{}">{}'
+                '<span class="marker">{}</span></a>'.format(
+                    sentence_id,
+                    sentence_id,
+                    html.escape(effective, quote=True),
+                    _sentence_text(sentence.get("text")),
+                    marker,
+                )
+            )
+        output.append('</p><div class="cards">')
+        for sentence in paragraph_sentences:
+            if sentence.get("effective", "unchecked") == "not_a_claim":
+                sentence_id = html.escape(str(sentence.get("id") or ""), quote=True)
+                output.append('<span id="r-{}"></span>'.format(sentence_id))
+            else:
+                output.append(_card_html(sentence))
+        output.append("</div></section>")
+    output.extend(
+        [
+            "</article></main>",
+            "<footer><p>Made with receipts</p>"
+            "<p>A receipt proves the quoted words were on the page when it was fetched; "
+            "whether they back the sentence is the checker's judgement.</p></footer>",
+            """<script>
+document.addEventListener("click", function (event) {
+  var link = event.target.closest("a.sentence");
+  if (!link) return;
+  var target = document.querySelector(link.getAttribute("href"));
+  if (!target) return;
+  if (target.tagName === "DETAILS") target.open = true;
+  event.preventDefault();
+  target.scrollIntoView({behavior: "smooth", block: "start"});
+  history.replaceState(null, "", link.getAttribute("href"));
+});
+</script></body></html>""",
+        ]
+    )
+    return "".join(output)
+
+
+def main(argv: Sequence[str] = None) -> int:
+    args = parse_args(argv)
+    try:
+        with open(args.receipts, "r", encoding="utf-8") as handle:
+            document = json.load(handle)
+        rendered = render_document(document, args.title)
+        directory = os.path.dirname(os.path.abspath(args.output))
+        os.makedirs(directory, exist_ok=True)
+        with open(args.output, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(rendered)
+            handle.write("\n")
+        return 0
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
+        print("render.py: {}".format(error), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

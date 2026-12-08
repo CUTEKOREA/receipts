@@ -1,0 +1,299 @@
+import copy
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+from receipts_lib import FetchResult, write_snapshot
+from verify import InputError, verify_document
+
+
+GOOD_URL = "https://example.test/good"
+FAILED_URL = "https://example.test/failed"
+MISSING_URL = "https://example.test/missing"
+GOOD_QUOTE = "The source contains this exact verified quotation for testing."
+
+
+def sentence(sentence_id, verdict=None, receipts=None, **extra):
+    value = {
+        "id": sentence_id,
+        "para": 1,
+        "start": 0,
+        "end": 1,
+        "text": sentence_id,
+        "hint": "claim",
+        "cited": [],
+        "inline_quotes": [],
+        "receipts": receipts or [],
+    }
+    if verdict is not None:
+        value["verdict"] = verdict
+    value.update(extra)
+    return value
+
+
+def receipt(url=GOOD_URL, quote=GOOD_QUOTE, stance="supports", **extra):
+    value = {"url": url, "quote": quote, "stance": stance}
+    value.update(extra)
+    return value
+
+
+class VerifyTests(unittest.TestCase):
+    def _write_snapshots(self, sources):
+        write_snapshot(
+            FetchResult(
+                GOOD_URL,
+                GOOD_URL,
+                "ok",
+                "text/plain",
+                "2026-12-07T00:00:00Z",
+                "Header. {} Footer.".format(GOOD_QUOTE),
+                None,
+            ),
+            sources,
+        )
+        write_snapshot(
+            FetchResult(
+                FAILED_URL,
+                FAILED_URL,
+                "fetch_failed",
+                "application/pdf",
+                "2026-12-07T00:00:00Z",
+                "",
+                "unsupported content type: application/pdf",
+            ),
+            sources,
+        )
+
+    def test_effective_table_and_agent_status_overwrite(self):
+        document = {
+            "schema": "receipts/1",
+            "sentences": [
+                sentence(
+                    "s1",
+                    "supported",
+                    [receipt(status="not_found", detail="agent value")],
+                ),
+                sentence(
+                    "s2",
+                    "contradicted",
+                    [receipt(stance="contradicts")],
+                    correction="Corrected statement.",
+                ),
+                sentence(
+                    "s3",
+                    "supported",
+                    [receipt(quote="This fabricated quotation is absent from the source.")],
+                ),
+                sentence(
+                    "s4",
+                    "contradicted",
+                    [receipt(url=FAILED_URL, stance="contradicts")],
+                    correction="Corrected statement.",
+                ),
+                sentence("s5", "unsupported", [receipt()]),
+                sentence("s6", "not_a_claim", [receipt()]),
+                sentence("s7"),
+                sentence("s8", "supported"),
+                sentence("s9", "supported", [receipt(quote="too short")]),
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = os.path.join(temporary, "sources")
+            self._write_snapshots(sources)
+            verified, problems, exit_problem = verify_document(
+                copy.deepcopy(document),
+                sources,
+                os.path.join(temporary, "receipts.json"),
+                offline=True,
+            )
+        by_id = {item["id"]: item for item in verified["sentences"]}
+        self.assertEqual(by_id["s1"]["effective"], "supported")
+        self.assertEqual(by_id["s1"]["receipts"][0]["status"], "verified")
+        self.assertEqual(by_id["s2"]["effective"], "contradicted")
+        self.assertEqual(by_id["s3"]["effective"], "unsupported")
+        self.assertIn("fake_receipt", by_id["s3"]["flags"])
+        self.assertEqual(by_id["s4"]["receipts"][0]["status"], "fetch_failed")
+        self.assertNotEqual(by_id["s4"]["receipts"][0]["status"], "not_found")
+        self.assertIn("unverifiable_receipt", by_id["s4"]["flags"])
+        self.assertEqual(by_id["s5"]["effective"], "unsupported")
+        self.assertEqual(by_id["s5"]["flags"], [])
+        self.assertEqual(by_id["s6"]["effective"], "not_a_claim")
+        self.assertEqual(by_id["s7"]["effective"], "unchecked")
+        self.assertEqual(by_id["s7"]["flags"], ["unchecked"])
+        self.assertIn("unverifiable_receipt", by_id["s8"]["flags"])
+        self.assertEqual(by_id["s9"]["receipts"][0]["status"], "too_short")
+        self.assertIn("unverifiable_receipt", by_id["s9"]["flags"])
+        self.assertTrue(exit_problem)
+        self.assertTrue(any("s3 receipt 1: not_found" in line for line in problems))
+        self.assertEqual(verified["summary"]["not_found"], 1)
+
+    def test_cited_quote_missing_caps_supported(self):
+        absent_quote = "This quoted statement is absent from the cited fixture."
+        document = {
+            "schema": "receipts/1",
+            "sentences": [
+                sentence(
+                    "s1",
+                    "supported",
+                    [receipt()],
+                    cited=[{"url": GOOD_URL, "anchor": "source"}],
+                    inline_quotes=[absent_quote],
+                )
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = os.path.join(temporary, "sources")
+            self._write_snapshots(sources)
+            verified, _, exit_problem = verify_document(
+                document,
+                sources,
+                os.path.join(temporary, "receipts.json"),
+                offline=True,
+            )
+        checked = verified["sentences"][0]
+        self.assertEqual(checked["effective"], "unsupported")
+        self.assertIn("cited_quote_missing", checked["flags"])
+        self.assertEqual(checked["cited_checks"][0]["status"], "not_found")
+        self.assertTrue(exit_problem)
+
+    def test_offline_missing_snapshot_is_fetch_failed_without_exit_one(self):
+        document = {
+            "schema": "receipts/1",
+            "sentences": [
+                sentence(
+                    "s1",
+                    "supported",
+                    [receipt(url=MISSING_URL)],
+                )
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            verified, _, exit_problem = verify_document(
+                document,
+                os.path.join(temporary, "sources"),
+                os.path.join(temporary, "receipts.json"),
+                offline=True,
+            )
+        checked = verified["sentences"][0]["receipts"][0]
+        self.assertEqual(checked["status"], "fetch_failed")
+        self.assertEqual(checked["detail"], "offline: no snapshot")
+        self.assertFalse(exit_problem)
+
+    def test_cli_exit_codes_zero_one_and_two(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = os.path.join(temporary, "sources")
+            self._write_snapshots(sources)
+            script = os.path.join(ROOT, "scripts", "verify.py")
+
+            ok_path = os.path.join(temporary, "ok.json")
+            with open(ok_path, "w", encoding="utf-8") as handle:
+                json.dump(
+                    {
+                        "schema": "receipts/1",
+                        "sentences": [sentence("s1", "unsupported")],
+                    },
+                    handle,
+                )
+            ok = subprocess.run(
+                [
+                    sys.executable,
+                    script,
+                    ok_path,
+                    "--sources",
+                    sources,
+                    "--offline",
+                ],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+
+            problem_path = os.path.join(temporary, "problem.json")
+            with open(problem_path, "w", encoding="utf-8") as handle:
+                json.dump(
+                    {
+                        "schema": "receipts/1",
+                        "sentences": [
+                            sentence(
+                                "s1",
+                                "supported",
+                                [
+                                    receipt(
+                                        quote="This quotation is definitely not present anywhere."
+                                    )
+                                ],
+                            )
+                        ],
+                    },
+                    handle,
+                )
+            problem = subprocess.run(
+                [
+                    sys.executable,
+                    script,
+                    problem_path,
+                    "--sources",
+                    sources,
+                    "--offline",
+                ],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(problem.returncode, 1)
+
+            bad_path = os.path.join(temporary, "bad.json")
+            with open(bad_path, "w", encoding="utf-8") as handle:
+                json.dump({"schema": "wrong", "sentences": []}, handle)
+            bad = subprocess.run(
+                [
+                    sys.executable,
+                    script,
+                    bad_path,
+                    "--sources",
+                    sources,
+                    "--offline",
+                ],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(bad.returncode, 2)
+            self.assertIn("wrong schema", bad.stderr)
+
+    def test_unknown_values_and_missing_correction_are_bad_input(self):
+        with self.assertRaises(InputError):
+            verify_document(
+                {
+                    "schema": "receipts/1",
+                    "sentences": [sentence("s1", "maybe")],
+                },
+                "sources",
+                "out.json",
+                offline=True,
+            )
+        with self.assertRaises(InputError):
+            verify_document(
+                {
+                    "schema": "receipts/1",
+                    "sentences": [sentence("s1", "contradicted")],
+                },
+                "sources",
+                "out.json",
+                offline=True,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

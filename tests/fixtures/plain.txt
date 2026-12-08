@@ -1,0 +1,2 @@
+The plain text fixture has a receipt sentence long enough to verify.
+Its second line provides context for grep output.

@@ -1,0 +1,99 @@
+import os
+import sys
+import unittest
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+import split as splitter
+
+
+class SplitTests(unittest.TestCase):
+    def test_markdown_boundaries_metadata_and_offsets(self):
+        original = """---
+title: ignored
+---
+# Trial heading
+
+Dr. Ada tested v2.0 at 3.14 in the U.S. lab. It worked.
+
+She called it "A sentence. Still quoted" yesterday. Next claim.
+
+Read [the full. report](https://example.test/report) now. See https://example.test/v2.0?q=1. It is live.
+
+연구팀은 시험을 완료했다. 결과는 안정적이다.
+
+```python
+print("This code. is ignored.")
+```
+
+- First item has 12 samples.
+- Second item is context.
+"""
+        document = splitter.split_document(original, "draft.md")
+        sentences = document["sentences"]
+        texts = [sentence["text"] for sentence in sentences]
+
+        self.assertIn("# Trial heading", texts)
+        self.assertIn("Dr. Ada tested v2.0 at 3.14 in the U.S. lab.", texts)
+        self.assertIn("It worked.", texts)
+        self.assertIn(
+            'She called it "A sentence. Still quoted" yesterday.', texts
+        )
+        self.assertIn("Next claim.", texts)
+        self.assertIn("연구팀은 시험을 완료했다.", texts)
+        self.assertIn("결과는 안정적이다.", texts)
+        self.assertFalse(any("This code" in text for text in texts))
+
+        for sentence in sentences:
+            self.assertEqual(
+                original[sentence["start"] : sentence["end"]], sentence["text"]
+            )
+
+        heading = next(sentence for sentence in sentences if sentence["text"].startswith("#"))
+        self.assertEqual(heading["hint"], "context")
+        linked = next(sentence for sentence in sentences if "full. report" in sentence["text"])
+        self.assertEqual(
+            linked["cited"],
+            [{"url": "https://example.test/report", "anchor": "the full. report"}],
+        )
+        bare = next(
+            sentence for sentence in sentences if "https://example.test/v2.0" in sentence["text"]
+        )
+        self.assertEqual(
+            bare["cited"],
+            [
+                {
+                    "url": "https://example.test/v2.0?q=1",
+                    "anchor": "https://example.test/v2.0?q=1",
+                }
+            ],
+        )
+        quoted = next(sentence for sentence in sentences if "Still quoted" in sentence["text"])
+        self.assertEqual(quoted["inline_quotes"], ["A sentence. Still quoted"])
+
+        list_sentences = [sentence for sentence in sentences if sentence["text"].startswith("-")]
+        self.assertEqual(len(list_sentences), 2)
+        self.assertNotEqual(list_sentences[0]["para"], list_sentences[1]["para"])
+
+    def test_hint_claim_signals(self):
+        cases = {
+            "There are 4 results.": "claim",
+            "This is the largest group.": "claim",
+            "The scientist met Ada today.": "claim",
+            "This is background context.": "context",
+            'Someone said "a sufficiently long quotation".': "claim",
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                sentence = splitter.split_document(text, "input.txt")["sentences"][0]
+                self.assertEqual(sentence["hint"], expected)
+
+    def test_yaml_without_closing_marker_produces_no_sentences(self):
+        document = splitter.split_document("---\ntitle: unfinished\nBody.", "draft.md")
+        self.assertEqual(document["sentences"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

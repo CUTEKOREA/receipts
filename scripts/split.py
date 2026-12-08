@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Split Markdown or plain text into a receipts/1 skeleton."""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+from datetime import date
+from typing import Dict, Iterable, List, Sequence, Tuple
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+
+URL_RE = re.compile(r"https?://[^\s<>\"]+")
+MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+INLINE_QUOTE_PATTERNS = (
+    re.compile(r'"([^"\n]+)"'),
+    re.compile(r"“([^”\n]+)”"),
+    re.compile(r"「([^」\n]+)」"),
+    re.compile(r"『([^』\n]+)』"),
+)
+COMMON_ABBREVIATIONS = (
+    "e.g.",
+    "i.e.",
+    "etc.",
+    "vs.",
+    "Mr.",
+    "Mrs.",
+    "Dr.",
+    "St.",
+    "U.S.",
+    "U.K.",
+    "Inc.",
+    "Ltd.",
+    "Co.",
+    "Jr.",
+    "No.",
+    "approx.",
+)
+SUPERLATIVE_RE = re.compile(
+    r"\b(?:first|only|largest|biggest|fastest|most|least|best|worst)\b"
+    r"|(?:최초|유일|최대|최고)",
+    re.IGNORECASE,
+)
+CAPITAL_WORD_RE = re.compile(r"\b[A-Z][A-Za-z]*(?:['-][A-Za-z]+)?\b")
+LIST_RE = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s+")
+HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+")
+FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+
+
+def _trim_span(text: str, start: int, end: int) -> Tuple[int, int]:
+    while start < end and text[start].isspace():
+        start += 1
+    while end > start and text[end - 1].isspace():
+        end -= 1
+    return start, end
+
+
+def _line_spans(text: str) -> Iterable[Tuple[int, int, str]]:
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        content = line.rstrip("\r\n")
+        yield offset, offset + len(content), content
+        offset += len(line)
+    if offset < len(text):
+        yield offset, len(text), text[offset:]
+
+
+def paragraph_spans(text: str) -> List[Tuple[int, int, bool]]:
+    """Return paragraph spans and whether each is a heading."""
+    lines = list(_line_spans(text))
+    result: List[Tuple[int, int, bool]] = []
+    current: List[Tuple[int, int]] = []
+    in_fence = False
+    fence_char = ""
+    fence_length = 0
+    in_front_matter = bool(lines and lines[0][2].strip() == "---")
+
+    def flush() -> None:
+        if not current:
+            return
+        start, end = _trim_span(text, current[0][0], current[-1][1])
+        if start < end:
+            result.append((start, end, False))
+        current.clear()
+
+    for index, (start, end, line) in enumerate(lines):
+        stripped = line.strip()
+        if in_front_matter:
+            if index > 0 and stripped in {"---", "..."}:
+                in_front_matter = False
+            continue
+        fence = FENCE_RE.match(line)
+        if in_fence:
+            if fence and fence.group(1)[0] == fence_char and len(fence.group(1)) >= fence_length:
+                in_fence = False
+            continue
+        if fence:
+            flush()
+            in_fence = True
+            fence_char = fence.group(1)[0]
+            fence_length = len(fence.group(1))
+            continue
+        if not stripped:
+            flush()
+            continue
+        if HEADING_RE.match(line):
+            flush()
+            heading_start, heading_end = _trim_span(text, start, end)
+            result.append((heading_start, heading_end, True))
+            continue
+        if LIST_RE.match(line):
+            flush()
+            item_start, item_end = _trim_span(text, start, end)
+            result.append((item_start, item_end, False))
+            continue
+        current.append((start, end))
+    flush()
+    return result
+
+
+def _protected_positions(value: str) -> set:
+    protected = set()
+
+    def protect(start: int, end: int) -> None:
+        protected.update(range(start, end))
+
+    for match in MARKDOWN_LINK_RE.finditer(value):
+        protect(match.start(), match.end())
+    for match in URL_RE.finditer(value):
+        end = match.end()
+        while end > match.start() and value[end - 1] in ").,;!?":
+            end -= 1
+        protect(match.start(), end)
+    for pattern in INLINE_QUOTE_PATTERNS:
+        for match in pattern.finditer(value):
+            protect(match.start(), match.end())
+    for abbreviation in COMMON_ABBREVIATIONS:
+        for match in re.finditer(re.escape(abbreviation), value, re.IGNORECASE):
+            protect(match.start(), match.end())
+    for match in re.finditer(r"\b(?:v?\d+)(?:\.\d+)+\b", value, re.IGNORECASE):
+        protect(match.start(), match.end())
+    for match in re.finditer(r"\b[A-Z]\.", value):
+        protect(match.start(), match.end())
+    return protected
+
+
+def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
+    value = text[start:end]
+    protected = _protected_positions(value)
+    boundaries = []
+    for index, character in enumerate(value):
+        if character not in ".!?。！？" or index in protected:
+            continue
+        if (
+            character == "."
+            and index > 0
+            and index + 1 < len(value)
+            and value[index - 1].isdigit()
+            and value[index + 1].isdigit()
+        ):
+            continue
+        if index + 1 == len(value) or value[index + 1].isspace():
+            boundaries.append(index + 1)
+
+    spans = []
+    cursor = 0
+    for boundary in boundaries:
+        local_start, local_end = _trim_span(value, cursor, boundary)
+        if local_start < local_end:
+            spans.append((start + local_start, start + local_end))
+        cursor = boundary
+    local_start, local_end = _trim_span(value, cursor, len(value))
+    if local_start < local_end:
+        spans.append((start + local_start, start + local_end))
+    return spans
+
+
+def find_citations(sentence: str) -> List[Dict[str, str]]:
+    citations = []
+    markdown_ranges = []
+    for match in MARKDOWN_LINK_RE.finditer(sentence):
+        citations.append({"url": match.group(2), "anchor": match.group(1)})
+        markdown_ranges.append((match.start(), match.end()))
+    for match in URL_RE.finditer(sentence):
+        if any(left <= match.start() < right for left, right in markdown_ranges):
+            continue
+        url = match.group(0).rstrip(").,;")
+        citations.append({"url": url, "anchor": url})
+    return citations
+
+
+def find_inline_quotes(sentence: str) -> List[str]:
+    found = []
+    for pattern in INLINE_QUOTE_PATTERNS:
+        for match in pattern.finditer(sentence):
+            quote = match.group(1)
+            if len(quote) >= 12:
+                found.append((match.start(), quote))
+    return [quote for _, quote in sorted(found)]
+
+
+def hint_for(sentence: str, cited: Sequence[Dict[str, str]], quotes: Sequence[str]) -> str:
+    if re.search(r"\d", sentence) or cited or quotes or SUPERLATIVE_RE.search(sentence):
+        return "claim"
+    words = list(CAPITAL_WORD_RE.finditer(sentence))
+    if len(words) >= 2:
+        return "claim"
+    if words:
+        first_word = re.search(r"\b[A-Za-z][A-Za-z'-]*\b", sentence)
+        if first_word and words[0].start() != first_word.start():
+            return "claim"
+    return "context"
+
+
+def split_document(text: str, path: str) -> Dict[str, object]:
+    sentences = []
+    sentence_number = 0
+    para_number = 0
+    for paragraph_start, paragraph_end, is_heading in paragraph_spans(text):
+        para_number += 1
+        spans = (
+            [(paragraph_start, paragraph_end)]
+            if is_heading
+            else sentence_spans(text, paragraph_start, paragraph_end)
+        )
+        for start, end in spans:
+            sentence_number += 1
+            sentence = text[start:end]
+            cited = find_citations(sentence)
+            inline_quotes = find_inline_quotes(sentence)
+            sentences.append(
+                {
+                    "id": "s{}".format(sentence_number),
+                    "para": para_number,
+                    "start": start,
+                    "end": end,
+                    "text": sentence,
+                    "hint": "context" if is_heading else hint_for(sentence, cited, inline_quotes),
+                    "cited": cited,
+                    "inline_quotes": inline_quotes,
+                }
+            )
+    return {
+        "schema": "receipts/1",
+        "input": {
+            "path": path,
+            "title": os.path.basename(path),
+            "chars": len(text),
+            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        },
+        "checked_at": date.today().isoformat(),
+        "sentences": sentences,
+    }
+
+
+def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Split Markdown or text into a receipts/1 JSON skeleton."
+    )
+    parser.add_argument("input", help="Markdown or plain-text input file")
+    parser.add_argument("-o", "--output", help="output JSON path (default: stdout)")
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] = None) -> int:
+    args = parse_args(argv)
+    try:
+        with open(args.input, "r", encoding="utf-8") as handle:
+            text = handle.read()
+        document = split_document(text, args.input)
+        payload = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
+        if args.output:
+            with open(args.output, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(payload)
+        else:
+            sys.stdout.write(payload)
+        return 0
+    except (OSError, UnicodeError) as error:
+        print("split.py: {}".format(error), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,107 @@
+import os
+import sys
+import unittest
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+from render import render_document
+
+
+class RenderTests(unittest.TestCase):
+    def test_escapes_all_json_strings_and_rejects_unsafe_urls(self):
+        document = {
+            "schema": "receipts/1",
+            "input": {"title": "<script>title attack</script>"},
+            "checked_at": "2026-12-07",
+            "sentences": [
+                {
+                    "id": "s1",
+                    "para": 1,
+                    "text": '<script>sentence attack</script> [source label](javascript:alert(1))',
+                    "effective": "unsupported",
+                    "flags": ["fake_receipt"],
+                    "note": '<img src=x onerror="note attack">',
+                    "receipts": [
+                        {
+                            "url": "javascript:alert(1)",
+                            "quote": "<script>quote attack</script>",
+                            "stance": "supports",
+                            "status": "not_found",
+                            "fetched_at": "2026-12-07T00:00:00Z",
+                            "detail": None,
+                        }
+                    ],
+                    "cited_checks": [],
+                },
+                {
+                    "id": "s2",
+                    "para": 1,
+                    "text": "Framing only.",
+                    "effective": "not_a_claim",
+                    "flags": [],
+                    "receipts": [],
+                    "cited_checks": [],
+                },
+                {
+                    "id": "s3",
+                    "para": 2,
+                    "text": "A supported sentence.",
+                    "effective": "supported",
+                    "flags": [],
+                    "receipts": [
+                        {
+                            "url": "https://example.test/source",
+                            "quote": "A supported sentence appears on this source page.",
+                            "stance": "supports",
+                            "status": "verified",
+                            "fetched_at": "2026-12-07T00:00:00Z",
+                            "detail": None,
+                        }
+                    ],
+                    "cited_checks": [],
+                },
+            ],
+        }
+        rendered = render_document(document)
+        self.assertIn("&lt;script&gt;title attack&lt;/script&gt;", rendered)
+        self.assertIn("&lt;script&gt;sentence attack&lt;/script&gt;", rendered)
+        self.assertIn("&lt;script&gt;quote attack&lt;/script&gt;", rendered)
+        self.assertIn("&lt;img src=x onerror=&quot;note attack&quot;&gt;", rendered)
+        self.assertNotIn('href="javascript:', rendered)
+        self.assertIn("javascript:alert(1)", rendered)
+        self.assertIn(
+            'href="https://example.test/source" rel="noopener noreferrer" target="_blank"',
+            rendered,
+        )
+        for sentence_id in ("s1", "s2", "s3"):
+            self.assertIn('id="s-{}"'.format(sentence_id), rendered)
+            self.assertIn('id="r-{}"'.format(sentence_id), rendered)
+        self.assertNotIn("[source label]", rendered)
+        self.assertIn("source label", rendered)
+
+    def test_wrong_schema_is_bad_input(self):
+        with self.assertRaises(ValueError):
+            render_document({"schema": "other", "sentences": []})
+
+    def test_unchecked_claim_counts_as_no_receipt(self):
+        rendered = render_document(
+            {
+                "schema": "receipts/1",
+                "sentences": [
+                    {
+                        "id": "s1",
+                        "para": 1,
+                        "text": "Unchecked claim.",
+                        "effective": "unchecked",
+                        "flags": ["unchecked"],
+                    }
+                ],
+            }
+        )
+        self.assertIn("1 claims · 0 backed · 1 no receipt · 0 contradicted", rendered)
+
+
+if __name__ == "__main__":
+    unittest.main()
