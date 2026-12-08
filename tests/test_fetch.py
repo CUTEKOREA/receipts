@@ -129,6 +129,15 @@ class FetchTests(unittest.TestCase):
         result = fetch_url(self.base + "/data-charset.html")
         self.assertIn("한글 인용문이 실제로 존재하는", result.text)
 
+    def test_charset_inside_another_attribute_is_ignored(self):
+        from receipts_lib import match_quote
+        result = fetch_url(self.base + "/attr-charset.html")
+        self.assertEqual(match_quote("A fabricated quotation never published.", result.text), "not_found")
+
+    def test_windows_1255_meta_charset_decodes(self):
+        result = fetch_url(self.base + "/hebrew.html")
+        self.assertIn("זהו ציטוט אמיתי", result.text)
+
 
 if __name__ == "__main__":
     unittest.main()

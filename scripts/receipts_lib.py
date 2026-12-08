@@ -201,26 +201,42 @@ def _failure(
     )
 
 
-_META_CHARSET_RE = re.compile(
-    rb"""<meta\b[^>]*?(?<![\w-])charset\s*=\s*["']?([A-Za-z0-9_.:-]+)""", re.I
-)
-# Only real text encodings: a label like "unicode_escape" would rewrite the page text.
-_HTML_ENCODINGS = (
-    "utf-8 utf-16 utf-16-le utf-16-be ascii latin-1 iso-8859-2 iso-8859-5 iso-8859-7 "
-    "iso-8859-9 iso-8859-15 cp1250 cp1251 cp1252 cp1253 cp1254 cp1256 koi8-r koi8-u "
-    "euc-kr cp949 shift_jis cp932 euc-jp iso-2022-jp gb2312 gbk gb18030 big5 big5hkscs"
-)
-_ALLOWED_CODECS = {codecs.lookup(name).name for name in _HTML_ENCODINGS.split()}
+class _MetaCharset(HTMLParser):
+    """First charset declared by a <meta> tag, read from parsed attributes."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.charset: Optional[str] = None
+
+    def handle_starttag(self, tag: str, attrs: Any) -> None:
+        if tag != "meta" or self.charset:
+            return
+        values = {name.lower(): (value or "") for name, value in attrs}
+        if values.get("charset"):
+            self.charset = values["charset"].strip()
+        elif values.get("http-equiv", "").lower() == "content-type":
+            match = re.search(r"charset\s*=\s*[\"']?([^\s;\"']+)", values.get("content", ""), re.I)
+            if match:
+                self.charset = match.group(1)
 
 
 def _meta_charset(body: bytes) -> Optional[str]:
-    match = _META_CHARSET_RE.search(body[:4096])
-    return match.group(1).decode("ascii") if match else None
+    parser = _MetaCharset()
+    parser.feed(body[:4096].decode("ascii", errors="replace"))
+    return parser.charset
+
+
+# Stateless text encodings only. Escape codecs (unicode_escape) and stateful ones
+# (iso-2022-*, utf-7, hz) can make bytes vanish or change, so an absent quote could match.
+_SAFE_CODEC_RE = re.compile(
+    r"(ascii|latin_1|utf_8|utf_16(_[lb]e)?|utf_32(_[lb]e)?|cp\d+|iso8859_\d+|mac_\w+|koi8_\w+"
+    r"|kz1048|ptcp154|tis_620|euc_\w+|shift_jis\w*|gb2312|gbk|gb18030|big5\w*|johab)"
+)
 
 
 def _safe_charset(label: Optional[str]) -> Optional[str]:
     try:
-        return label if label and codecs.lookup(label).name in _ALLOWED_CODECS else None
+        return label if label and _SAFE_CODEC_RE.fullmatch(codecs.lookup(label).name.replace("-", "_")) else None
     except LookupError:
         return None
 
