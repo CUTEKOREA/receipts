@@ -1,0 +1,6 @@
+logs/
+docs/run-log/
+__pycache__/
+*.pyc
+.receipts/
+.DS_Store
