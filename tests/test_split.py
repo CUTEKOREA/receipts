@@ -58,6 +58,14 @@ class SplitTests(unittest.TestCase):
             self._texts("Read [Title... Subtitle](https://example.test/) now.\n"),
             ["Read [Title... Subtitle](https://example.test/) now."],
         )
+        self.assertEqual(
+            self._texts("She moved to the **U.S.** He stayed.\n"),
+            ["She moved to the **U.S.**", "He stayed."],
+        )
+        self.assertEqual(
+            self._texts('Read ["Title..." Subtitle](https://example.test/) now.\n'),
+            ['Read ["Title..." Subtitle](https://example.test/) now.'],
+        )
         row = splitter.split_document("| Revenue | 42 | [report](https://example.test/) |", "x")
         self.assertEqual(row["sentences"][0]["hint"], "claim")
         self.assertEqual(
@@ -101,6 +109,8 @@ print("This code. is ignored.")
             'She called it "A sentence. Still quoted" yesterday.', texts
         )
         self.assertIn("Next claim.", texts)
+        self.assertIn("See https://example.test/v2.0?q=1.", texts)
+        self.assertIn("It is live.", texts)
         self.assertIn("연구팀은 시험을 완료했다.", texts)
         self.assertIn("결과는 안정적이다.", texts)
         self.assertFalse(any("This code" in text for text in texts))

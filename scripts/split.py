@@ -174,6 +174,14 @@ def _protected_positions(value: str) -> set:
 def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
     value = text[start:end]
     protected = _protected_positions(value)
+    links = set()  # never split inside a link or URL, quotes inside them included
+    for match in MARKDOWN_LINK_RE.finditer(value):
+        links.update(range(match.start(), match.end()))
+    for match in URL_RE.finditer(value):
+        end = match.end()
+        while end > match.start() and value[end - 1] in ").,;!?":
+            end -= 1  # a bare URL's trailing punctuation belongs to the sentence
+        links.update(range(match.start(), end))
     quotes = [
         (match.start(), match.end())
         for pattern in INLINE_QUOTE_PATTERNS
@@ -199,11 +207,11 @@ def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
         after = index + 1
         while after < len(value) and (value[after] in CLOSERS or value[after] in TERMINALS):
             after += 1
-        if inside_quote(after):
-            continue  # a nested quote closed (‘Done.’) but the outer one is still open
+        if index in links or inside_quote(after):
+            continue  # inside a link, or a nested quote closed (‘Done.’) inside an open one
         in_quote = any(left <= index < right for left, right in quotes)
-        if index in protected and not in_quote:
-            continue  # link text, URL, abbreviation or version number
+        if index in protected and not in_quote and after == index + 1:
+            continue  # abbreviation or version number; "**U.S.** He" still ends after the closer
         if in_quote:
             # Inside an inline quote: end the sentence only after the quote closes and the next
             # word does not continue it in lower case ("…Circus." said Smith).
