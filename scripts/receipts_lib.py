@@ -96,8 +96,12 @@ def page_variants(page_text: str) -> Iterator[str]:
 
 
 MIN_QUOTE_WEIGHT = 20
-# Hangul, CJK ideographs, kana and CJK punctuation carry about two Latin letters each.
-WIDE_RE = re.compile(r"[\u1100-\u11ff\u3000-\u30ff\u3130-\u318f\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]")
+# Hangul, kana and CJK ideographs (supplementary planes included) carry about two Latin letters
+# each. Punctuation, CJK punctuation included, counts 1.
+WIDE_RE = re.compile(
+    "[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u4dbf\u4e00-\u9fff"
+    "\uac00-\ud7af\uf900-\ufaff\U00020000-\U0003ffff]"
+)
 
 
 def quote_weight(normalised_quote: str) -> int:

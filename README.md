@@ -133,7 +133,7 @@ Comparison recorded on **2026-12-07**; star counts are from the GitHub API on th
 ## Limits
 
 - A matching quote proves that the words appear on the fetched page. It does not prove the claim is true.
-- Sentence splitting is a heuristic. Unusual punctuation, nested quotes or Markdown can split a sentence in the wrong place; the verdicts and receipts are unaffected, only which words share a row.
+- Sentence splitting is a heuristic. Unusual punctuation, nested quotes or Markdown can split a sentence in the wrong place. A wrong split can separate a quotation from the link it cites, and then `cited_quote_missing` is not raised for it. Receipts you add are still checked.
 - Figures you computed yourself from a database (no page states them) stay ⚠️: there is no sentence on the web to quote.
 - Whether the quote supports or contradicts the sentence is the model’s judgment, shown beside the evidence.
 - JS-only pages, login barriers, scanned PDFs, PDFs that need a password to open, and PDFs without pypdf installed can produce `fetch_failed`. If no usable primary source can be verified, the claim stays ⚠️.

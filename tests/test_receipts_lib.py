@@ -124,6 +124,8 @@ class MinimumLengthTests(unittest.TestCase):
         self.assertEqual(match_quote("東京は日本の首都です", page), "verified")
         self.assertEqual(match_quote("피뿔고둥이다", page), "too_short")
         self.assertEqual(match_quote("short english quote", page), "too_short")
+        self.assertEqual(quote_weight(normalise("𠮷野家は東京の会社だ")), 20)
+        self.assertEqual(quote_weight(normalise("売上はゼロです。。。")), 17)
 
 
 if __name__ == "__main__":

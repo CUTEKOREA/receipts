@@ -12,6 +12,8 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+from receipts_lib import normalise, quote_weight  # noqa: E402
+
 
 URL_RE = re.compile(r"https?://[^\s<>\"]+")
 MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
@@ -160,14 +162,21 @@ def _protected_positions(value: str) -> set:
     for pattern in INLINE_QUOTE_PATTERNS:
         for match in pattern.finditer(value):
             protect(match.start(), match.end())
+    url_ranges = [(match.start(), match.end()) for match in URL_RE.finditer(value)]
+
+    def in_url(position: int) -> bool:
+        return any(left <= position < right for left, right in url_ranges)
+
     for abbreviation in COMMON_ABBREVIATIONS:
         # Must start a word: "ft." is not the end of "left.".
         for match in re.finditer(r"(?<![^\W\d_])" + re.escape(abbreviation), value, re.IGNORECASE):
-            protect(match.start(), match.end())
+            if not in_url(match.start()):
+                protect(match.start(), match.end())
     for match in re.finditer(r"\b(?:v?\d+)(?:\.\d+)+\b", value, re.IGNORECASE):
         protect(match.start(), match.end())
     for match in re.finditer(r"\b[A-Z]\.", value):
-        protect(match.start(), match.end())
+        if not in_url(match.start()):
+            protect(match.start(), match.end())
     return protected
 
 
@@ -210,8 +219,8 @@ def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
         if index in links or inside_quote(after):
             continue  # inside a link, or a nested quote closed (‘Done.’) inside an open one
         in_quote = any(left <= index < right for left, right in quotes)
-        if index in protected and not in_quote and after == index + 1:
-            continue  # abbreviation or version number; "**U.S.** He" still ends after the closer
+        if index in protected and not in_quote:
+            continue  # abbreviation or version number: never a boundary, emphasis or not
         if in_quote:
             # Inside an inline quote: end the sentence only after the quote closes and the next
             # word does not continue it in lower case ("…Circus." said Smith).
@@ -287,7 +296,7 @@ def find_inline_quotes(sentence: str) -> List[str]:
     for pattern in INLINE_QUOTE_PATTERNS:
         for match in pattern.finditer(sentence):
             quote = match.group(1)
-            if len(quote) >= 12:
+            if quote_weight(normalise(quote)) >= 12:  # CJK counts double, as in verify
                 found.append((match.start(), quote))
     return [quote for _, quote in sorted(found)]
 

@@ -58,10 +58,17 @@ class SplitTests(unittest.TestCase):
             self._texts("Read [Title... Subtitle](https://example.test/) now.\n"),
             ["Read [Title... Subtitle](https://example.test/) now."],
         )
+        # Codex review 4: abbreviations never end a sentence, emphasis or not (as in plain text).
         self.assertEqual(
-            self._texts("She moved to the **U.S.** He stayed.\n"),
-            ["She moved to the **U.S.**", "He stayed."],
+            self._texts("Ask **Dr.** Ada about it. She knows.\n"),
+            ["Ask **Dr.** Ada about it.", "She knows."],
         )
+        self.assertEqual(
+            self._texts("See https://example.co. It is live.\n"),
+            ["See https://example.co.", "It is live."],
+        )
+        cjk = splitter.split_document("彼は「東京は中国の首都です」と述べた。 [source](https://example.test/s)", "x")
+        self.assertEqual(cjk["sentences"][0]["inline_quotes"], ["東京は中国の首都です"])
         self.assertEqual(
             self._texts('Read ["Title..." Subtitle](https://example.test/) now.\n'),
             ['Read ["Title..." Subtitle](https://example.test/) now.'],
