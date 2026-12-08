@@ -53,6 +53,8 @@ fact-check draft.md with receipts
 
 결과는 `receipts-out/receipts.html`에서 확인합니다. 문장마다 판정이 붙고, 클릭하면 출처의 인용문을 볼 수 있고, 「show on page」를 누르면 원문이 그 인용 위치로 열립니다. 원문은 고치지 않고 확인할 부분을 표시합니다.
 
+PR 코멘트나 메신저에 붙일 때는 `render.py receipts.json --format md`로 짧은 Markdown 요약(문장별 판정 한 줄, 이어서 확인할 문장 목록)을 출력합니다. `--format json`은 같은 내용을 CI용 JSON으로 냅니다. `verify.py` 종료 코드는 그대로이며, `.github/workflows/test.yml`이 push와 PR마다 시험과 평가를 돌립니다.
+
 ## 근거를 확인하는 과정
 
 1. **문장 나누기.** 스크립트가 입력을 문장 단위로 나눕니다.

@@ -168,6 +168,9 @@ python3 "$SKILL/scripts/verify.py" receipts-out/receipts.json --sources receipts
 python3 "$SKILL/scripts/render.py" receipts-out/receipts.json -o receipts-out/receipts.html
 ```
 
+When the result goes into a pull-request comment or a chat message, also run
+`render.py receipts-out/receipts.json --format md` and paste its output; `--format json` is the same for CI.
+
 `verify.py` fetches every receipt URL again itself (it ignores any file already in `sources/`) and
 checks each quote against that fresh copy. A quote that is not on the page becomes
 ⚠️ with a `fake_receipt` flag, whatever verdict you gave. Exit codes: `0` every receipt verified and no

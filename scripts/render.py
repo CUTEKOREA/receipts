@@ -34,9 +34,16 @@ def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
         description="Render a receipts/1 JSON file as self-contained HTML."
     )
     parser.add_argument("receipts", help="receipts/1 JSON file")
-    parser.add_argument("-o", "--output", required=True, help="output HTML path")
+    parser.add_argument("-o", "--output", help="output path (md and json default to stdout)")
     parser.add_argument("--title", help="override report title")
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--format", choices=("html", "md", "json"), default="html",
+        help="html page (default), md summary for a PR comment or chat, json summary for CI",
+    )
+    args = parser.parse_args(argv)
+    if args.format == "html" and not args.output:
+        parser.error("html needs -o OUTPUT")
+    return args
 
 
 def _safe_url(url: Any) -> bool:
@@ -155,7 +162,7 @@ def _flag_text(sentence: Dict[str, Any]) -> str:
         for flag in sentence.get("flags", [])
         if flag in FLAG_WORDS
     ]
-    if not messages and sentence.get("effective") in {"unsupported", "unchecked"}:
+    if not messages and sentence.get("effective") in {"unsupported", "unchecked"} and not partly_backed(sentence):
         messages.append("no verified receipt")
     return "; ".join(messages)
 
@@ -262,6 +269,13 @@ def _cited_failure_html(check: Dict[str, Any]) -> str:
 MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((?:[^)]+)\)")
 
 
+LABELS = {
+    "supported": "backed",
+    "unsupported": "no receipt",
+    "contradicted": "contradicted",
+    "unchecked": "not checked",
+    "not_a_claim": "not a claim",
+}
 VERDICT_WORDS = {
     "supported": "Backed by a verified receipt",
     "contradicted": "Contradicted by a verified receipt",
@@ -337,12 +351,109 @@ def _card_html(sentence: Dict[str, Any]) -> str:
     return "".join(chunks)
 
 
-def render_document(document: Dict[str, Any], title_override: str = None) -> str:
+def _attention(sentences: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Sentences a reader must look at: contradicted first, then no receipt, then unchecked."""
+    return [
+        sentence
+        for effective in ("contradicted", "unsupported", "unchecked")
+        for sentence in sentences
+        if sentence.get("effective", "unchecked") == effective
+    ]
+
+
+def _reasons(sentence: Dict[str, Any]) -> List[str]:
+    effective = sentence.get("effective", "unchecked")
+    return [
+        part
+        for part in (
+            _parts_line(sentence) if partly_backed(sentence) else "",
+            _flag_text(sentence),
+            "Correction: {}".format(sentence["correction"])
+            if effective == "contradicted" and sentence.get("correction")
+            else "",
+        )
+        if part
+    ]
+
+
+def _label(sentence: Dict[str, Any]) -> str:
+    effective = str(sentence.get("effective") or "unchecked")
+    return "partly backed" if partly_backed(sentence) else LABELS.get(effective, effective)
+
+
+def _checked(document: Dict[str, Any]) -> List[Dict[str, Any]]:
     if not isinstance(document, dict) or document.get("schema") != "receipts/1":
         raise ValueError("wrong schema: expected receipts/1")
     sentences = document.get("sentences")
     if not isinstance(sentences, list):
         raise ValueError("sentences must be a list")
+    return sentences
+
+
+def summary_json(document: Dict[str, Any], title_override: str = None) -> Dict[str, Any]:
+    """Machine summary for CI: counts, one row per sentence, and the sentences that need attention."""
+    sentences = _checked(document)
+    counts = _counts(sentences)
+    counts["partly_backed"] = sum(1 for sentence in sentences if partly_backed(sentence))
+    return {
+        "schema": "receipts-summary/1",
+        "title": title_override or document.get("input", {}).get("title") or "Receipts",
+        "checked_at": document.get("checked_at"),
+        "verified_with": document.get("verified_with"),
+        "counts": counts,
+        "receipts": {key: (document.get("summary") or {}).get(key)
+                     for key in ("receipts", "verified", "not_found", "fetch_failed")},
+        "sentences": [
+            {"id": sentence.get("id"), "effective": sentence.get("effective", "unchecked"),
+             "label": _label(sentence), "flags": sentence.get("flags", [])}
+            for sentence in sentences
+        ],
+        "problems": [
+            {"id": sentence.get("id"), "effective": sentence.get("effective", "unchecked"),
+             "label": _label(sentence), "text": _visible(sentence.get("text")),
+             "reasons": [_plain(part) for part in _reasons(sentence)]}
+            for sentence in _attention(sentences)
+        ],
+    }
+
+
+def _md_cell(text: str) -> str:
+    return " ".join(text.split()).replace("\\", "\\\\").replace("|", "\\|")
+
+
+def summary_markdown(document: Dict[str, Any], title_override: str = None) -> str:
+    """Short Markdown for a PR comment or a chat message: totals, every sentence, then the problems."""
+    data = summary_json(document, title_override)
+    counts = data["counts"]
+    lines = [
+        "### {}".format(_md_cell(str(data["title"]))),
+        "",
+        "{claims} claims · ✅ {supported} backed · ⚠️ {no_receipt} no receipt · ❌ {contradicted} contradicted".format(
+            no_receipt=counts["unsupported"] + counts["unchecked"], **counts)
+        + (" · {} partly backed".format(counts["partly_backed"]) if counts["partly_backed"] else "")
+        + " · checked {}".format(data["checked_at"] or "not checked")
+        + (" (offline snapshots)" if data["verified_with"] == "offline-snapshots" else ""),
+        "",
+        "| | id | verdict | sentence |",
+        "|---|---|---|---|",
+    ]
+    sentences = _checked(document)
+    for sentence, row in zip(sentences, data["sentences"]):
+        lines.append("| {} | {} | {} | {} |".format(
+            MARKERS.get(row["effective"], "⚠️") or "·", _md_cell(str(row["id"])), row["label"],
+            _md_cell(_snippet(str(sentence.get("text") or ""), 100))))
+    if data["problems"]:
+        lines += ["", "**Needs attention**", ""]
+        for problem in data["problems"]:
+            lines.append("- {} **{}** {} — {}{}".format(
+                MARKERS.get(problem["effective"], "⚠️"), _md_cell(str(problem["id"])), problem["label"],
+                _md_cell(_snippet(problem["text"], 160)),
+                "".join(" — " + _md_cell(reason) for reason in problem["reasons"])))
+    return "\n".join(lines)
+
+
+def render_document(document: Dict[str, Any], title_override: str = None) -> str:
+    sentences = _checked(document)
     title = title_override or document.get("input", {}).get("title") or "Receipts"
     checked_at = document.get("checked_at") or "not checked"
     counts = _counts(sentences)
@@ -352,13 +463,7 @@ def render_document(document: Dict[str, Any], title_override: str = None) -> str
         "{contradicted} contradicted"
     ).format(**counts)
 
-    attention = [
-        sentence
-        for effective in ("contradicted", "unsupported", "unchecked")
-        for sentence in sentences
-        if sentence.get("effective", "unchecked") == effective
-        and sentence.get("effective", "unchecked") != "not_a_claim"
-    ]
+    attention = _attention(sentences)
     paragraphs: "OrderedDict[Any, List[Dict[str, Any]]]" = OrderedDict()
     for sentence in sentences:
         paragraphs.setdefault(sentence.get("para", 0), []).append(sentence)
@@ -488,17 +593,7 @@ footer p { margin: .25rem 0; }
         for sentence in attention:
             sentence_id = html.escape(str(sentence.get("id") or ""), quote=True)
             effective = sentence.get("effective", "unchecked")
-            reasons = [
-                part
-                for part in (
-                    _parts_line(sentence) if partly_backed(sentence) else "",
-                    _flag_text(sentence),
-                    "Correction: {}".format(sentence["correction"])
-                    if effective == "contradicted" and sentence.get("correction")
-                    else "",
-                )
-                if part
-            ]
+            reasons = _reasons(sentence)
             output.append(
                 '<li><a href="#r-{}">{} {}</a>{}</li>'.format(
                     sentence_id,
@@ -567,7 +662,15 @@ def main(argv: Sequence[str] = None) -> int:
     try:
         with open(args.receipts, "r", encoding="utf-8") as handle:
             document = json.load(handle)
-        rendered = render_document(document, args.title)
+        if args.format == "json":
+            rendered = json.dumps(summary_json(document, args.title), ensure_ascii=False, indent=2)
+        elif args.format == "md":
+            rendered = summary_markdown(document, args.title)
+        else:
+            rendered = render_document(document, args.title)
+        if not args.output:
+            sys.stdout.write(rendered + "\n")
+            return 0
         directory = os.path.dirname(os.path.abspath(args.output))
         os.makedirs(directory, exist_ok=True)
         with open(args.output, "w", encoding="utf-8", newline="\n") as handle:

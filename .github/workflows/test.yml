@@ -1,0 +1,30 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
+        pdf: ["", "pypdf"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Optional PDF dependency
+        if: matrix.pdf != ''
+        run: python -m pip install pypdf
+      # Every test runs offline: fetches go to a loopback fixture server or mocks, never the internet.
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Evals
+        run: python evals/score.py

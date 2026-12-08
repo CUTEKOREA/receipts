@@ -53,6 +53,8 @@ fact-check draft.md with receipts
 
 Open `receipts-out/receipts.html`. Each sentence gets a verdict; its source quote is one click away, and "show on page" opens the source scrolled to the quote. The skill flags the text without rewriting it.
 
+For a pull-request comment or a chat message, `render.py receipts.json --format md` prints a short Markdown summary (one row per sentence, then the sentences that need attention); `--format json` prints the same as JSON for CI. `verify.py` exit codes are unchanged, and `.github/workflows/test.yml` runs the tests and evals on every push and pull request.
+
 ## How a receipt works
 
 1. **Split.** A script separates the text into sentences.

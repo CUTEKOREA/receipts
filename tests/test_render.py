@@ -115,6 +115,58 @@ class RenderTests(unittest.TestCase):
         self.assertIn("no receipt · no page says so", rendered)
         self.assertIn('<span class="rid">r1</span>', rendered)
 
+    def _summary_document(self):
+        return {"schema": "receipts/1", "input": {"title": "t"}, "checked_at": "2026-12-08",
+                "summary": {"receipts": 2, "verified": 1, "not_found": 1, "fetch_failed": 0},
+                "sentences": [
+                    {"id": "s1", "para": 1, "text": "Fine | piped [link](https://x.test/).", "effective": "supported",
+                     "flags": []},
+                    {"id": "s2", "para": 1, "text": "Wrong year.", "effective": "contradicted", "flags": [],
+                     "correction": "It was 1991."},
+                    {"id": "s3", "para": 2, "text": "Made up.", "effective": "unsupported",
+                     "flags": ["fake_receipt"]},
+                    {"id": "s4", "para": 2, "text": "Opinion.", "effective": "not_a_claim", "flags": []},
+                ]}
+
+    def test_json_summary(self):
+        from render import summary_json
+        data = summary_json(self._summary_document())
+        self.assertEqual(data["counts"]["claims"], 3)
+        self.assertEqual(data["receipts"]["not_found"], 1)
+        self.assertEqual([row["label"] for row in data["sentences"]],
+                         ["backed", "contradicted", "no receipt", "not a claim"])
+        self.assertEqual([problem["id"] for problem in data["problems"]], ["s2", "s3"])
+        self.assertIn("Correction: It was 1991.", data["problems"][0]["reasons"])
+        self.assertIn("the quoted words are not on the cited page", data["problems"][1]["reasons"])
+
+    def test_markdown_summary(self):
+        from render import summary_markdown
+        text = summary_markdown(self._summary_document())
+        self.assertIn("3 claims · ✅ 1 backed · ⚠️ 1 no receipt · ❌ 1 contradicted", text)
+        self.assertIn("| ✅ | s1 | backed | Fine \\| piped link. |", text)
+        self.assertIn("- ❌ **s2** contradicted — Wrong year. — Correction: It was 1991.", text)
+        self.assertNotIn("s4 **", text)
+
+    def test_cli_formats(self):
+        import json as json_module
+        import subprocess
+        import tempfile
+        script = os.path.join(ROOT, "scripts", "render.py")
+        with tempfile.TemporaryDirectory() as temporary:
+            path = os.path.join(temporary, "r.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json_module.dump(self._summary_document(), handle)
+            out = subprocess.run([sys.executable, script, path, "--format", "json"],
+                                 capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(out.returncode, 0)
+            self.assertEqual(json_module.loads(out.stdout)["schema"], "receipts-summary/1")
+            out = subprocess.run([sys.executable, script, path, "--format", "md", "-o",
+                                  os.path.join(temporary, "s.md")], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0)
+            self.assertTrue(os.path.isfile(os.path.join(temporary, "s.md")))
+            out = subprocess.run([sys.executable, script, path], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 2)
+
     def test_wrong_schema_is_bad_input(self):
         with self.assertRaises(ValueError):
             render_document({"schema": "other", "sentences": []})
