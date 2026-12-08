@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from receipts_lib import html_to_text, match_quote
+from receipts_lib import html_to_text, match_quote, match_quote_pdf_spacing
 
 
 EXPECTS = {"verified", "not_found", "too_short"}
@@ -59,6 +59,9 @@ def verifier_eval() -> Tuple[bool, List[Dict[str, str]]]:
             with open(page_path, "r", encoding="utf-8") as handle:
                 page_cache[page_path] = html_to_text(handle.read())
         actual = match_quote(case["quote"], page_cache[page_path])
+        if (case["expect"] == "not_found" and actual == "not_found"
+                and match_quote_pdf_spacing(case["quote"], page_cache[page_path])):
+            actual = "verified (PDF spacing)"  # a fabrication must fail the looser PDF match too
         passed = actual == case["expect"]
         by_kind[case["kind"]].append(passed)
         if case["expect"] == "verified" and actual == "verified":

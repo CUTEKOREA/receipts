@@ -121,6 +121,19 @@ def match_quote(quote: str, page_text: str) -> str:
     return "not_found"
 
 
+def match_quote_pdf_spacing(quote: str, page_text: str) -> bool:
+    """PDF text layers drop or insert spaces ("sal es", "ofthe"); compare with all whitespace removed.
+
+    Only for PDF sources and only after an exact match failed. Removing spaces cannot turn a different
+    word sequence into a match, only a differently spaced copy of the same letters.
+    """
+    normalised_quote = normalise(quote)
+    if quote_weight(normalised_quote) < MIN_QUOTE_WEIGHT:
+        return False
+    squeezed = re.sub(r"\s+", "", normalised_quote)
+    return any(squeezed in re.sub(r"\s+", "", variant) for variant in page_variants(page_text))
+
+
 class _TextExtractor(HTMLParser):
     DROP_TAGS = {"script", "style", "noscript", "svg", "template", "head"}
     BLOCK_TAGS = {
@@ -269,6 +282,8 @@ def pdf_to_text(body: bytes) -> Tuple[Optional[str], Optional[str]]:
     except Exception as error:  # pypdf raises many types on malformed or encrypted files
         return None, "unreadable PDF ({})".format(error.__class__.__name__)
     text = "\n".join(pages).replace("\r\n", "\n").replace("\r", "\n")
+    # Font-specific glyphs land in the private use area (U+F329 between words); read them as spaces.
+    text = re.sub("[\ue000-\uf8ff]", " ", text)
     visible = len(re.sub(r"\s+", "", text))
     if visible < MIN_PDF_CHARS_PER_PAGE * max(len(pages), 1):
         return None, "PDF has no text layer (scanned image?): {} characters on {} pages".format(
@@ -335,6 +350,7 @@ def _fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
                     content_type=content_type,
                 )
             if is_pdf:
+                content_type = "application/pdf"  # octet-stream PDFs too, so matching knows
                 text, why = pdf_to_text(body)
             else:
                 # WHATWG order: BOM, then the HTTP charset, then <meta> in the first 1024 bytes,

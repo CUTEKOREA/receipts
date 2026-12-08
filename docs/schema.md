@@ -108,7 +108,11 @@ for another. Two encodings are refused with `fetch_failed`: `replacement` (label
 pypdf: pip install pypdf". A PDF with fewer than 20 visible characters per page on average has no
 usable text layer (a scan) and is `fetch_failed`; so is an unreadable PDF or one that needs a
 password to open. A PDF with only an owner password (printing or copying restrictions) opens for
-anyone and is read normally.
+anyone and is read normally. Characters in the Unicode private use area (font-specific glyphs) are read
+as spaces. PDF text layers often drop or insert spaces ("sal es", "ofthe"), so when a quote is not found
+exactly on a PDF source, it is compared again with all whitespace removed from both sides; a match there
+is `verified` with `detail` "matched ignoring spaces (PDF text layer)". Only spacing is forgiven: every
+letter, digit and punctuation mark must still match in order. HTML and text sources never get this.
 
 ## Effective verdict (set by `verify.py`, shown by `render.py`)
 

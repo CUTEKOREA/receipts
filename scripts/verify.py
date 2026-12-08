@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from arith import numbers_in, run_checks
 from data_receipt import check as check_data
 from receipts_lib import (
+    match_quote_pdf_spacing,
     FetchResult,
     fetch_url,
     match_quote,
@@ -183,6 +184,10 @@ def verify_document(
                 status, receipt["actual"], data_detail = check_data(result.text, receipt["data"])
             else:
                 status = match_quote(receipt["quote"], result.text)
+                if (status == "not_found" and result.content_type == "application/pdf"
+                        and match_quote_pdf_spacing(receipt["quote"], result.text)):
+                    status = "verified"
+                    data_detail = "matched ignoring spaces (PDF text layer)"
             receipt["status"] = status
             receipt["snapshot"] = _snapshot_relative(
                 receipt["url"], sources, destination
