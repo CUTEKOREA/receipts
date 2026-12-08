@@ -134,7 +134,7 @@ Comparison recorded on **2026-12-07**; star counts are from the GitHub API on th
 
 - A matching quote proves that the words appear on the fetched page. It does not prove the claim is true.
 - Whether the quote supports or contradicts the sentence is the model’s judgment, shown beside the evidence.
-- JS-only pages, login barriers, scanned or encrypted PDFs, and PDFs without pypdf installed produce `fetch_failed`. If no usable primary source can be verified, the claim stays ⚠️.
+- JS-only pages, login barriers, scanned PDFs, PDFs that need a password to open, and PDFs without pypdf installed produce `fetch_failed`. If no usable primary source can be verified, the claim stays ⚠️.
 - Page encodings are detected the way browsers do it (WHATWG: byte order mark, then HTTP charset, then `<meta>` in the first 1024 bytes, then UTF-8). Details and the exact rules are in [docs/schema.md](docs/schema.md#how-verifypy-reads-a-fetched-page).
 - Verification applies to the page fetched on the day of the run. Pages can change.
 

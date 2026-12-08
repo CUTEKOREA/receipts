@@ -11,7 +11,7 @@ import whatwg_encoding as we
 with open(os.path.join(ROOT, "scripts", "whatwg", "encodings.json"), encoding="utf-8") as handle:
     GROUPS = json.load(handle)
 ENCODINGS = [encoding for group in GROUPS for encoding in group["encodings"]]
-with open(os.path.join(ROOT, "scripts", "whatwg", "single-byte-indexes.json"), encoding="utf-8") as handle:
+with open(os.path.join(ROOT, "scripts", "whatwg", "indexes.json"), encoding="utf-8") as handle:
     INDEXES = json.load(handle)
 
 
@@ -68,6 +68,97 @@ class LabelTableTests(unittest.TestCase):
     def test_x_user_defined(self):
         text, _, _ = we.decode(b"a\x80\xff", "x-user-defined", False)
         self.assertEqual(text, "a")
+
+
+def _pointer_tests(name):
+    """(bytes, expected text) for every pointer in an index, built with the standard's encoder formulas."""
+    for pointer, point in enumerate(INDEXES[name]):
+        if point is None:
+            continue
+        if name == "big5":
+            if pointer < (0xA1 - 0x81) * 157:
+                continue  # HKSCS rows below 0xA1 are valid too, but keep to the classic range
+            lead, trail = divmod(pointer, 157)
+            yield bytes([lead + 0x81, trail + (0x40 if trail < 0x3F else 0x62)]), chr(point), "big5"
+        elif name == "euc-kr":
+            lead, trail = divmod(pointer, 190)
+            yield bytes([lead + 0x81, trail + 0x41]), chr(point), "euc-kr"
+        elif name == "gb18030":
+            lead, trail = divmod(pointer, 190)
+            yield bytes([lead + 0x81, trail + (0x40 if trail < 0x3F else 0x41)]), chr(point), "gb18030"
+        elif name == "jis0208":
+            if 8836 <= pointer <= 10715:
+                continue
+            lead, trail = divmod(pointer, 188)
+            yield bytes([lead + (0x81 if lead < 0x1F else 0xC1), trail + (0x40 if trail < 0x3F else 0x41)]), chr(point), "shift_jis"
+            if pointer < 94 * 94:
+                lead, trail = divmod(pointer, 94)
+                yield bytes([lead + 0xA1, trail + 0xA1]), chr(point), "euc-jp"
+        elif name == "jis0212":
+            lead, trail = divmod(pointer, 94)
+            yield bytes([0x8F, lead + 0xA1, trail + 0xA1]), chr(point), "euc-jp"
+
+
+class MultiByteTests(unittest.TestCase):
+    def test_every_index_entry_decodes_to_its_code_point(self):
+        special = {1133, 1135, 1164, 1166}
+        for name in ["big5", "euc-kr", "gb18030", "jis0208", "jis0212"]:
+            wrong = []
+            count = 0
+            for raw, expected, label in _pointer_tests(name):
+                if name == "big5" and (raw[0] - 0x81) * 157 + raw[1] - (0x40 if raw[1] < 0x7F else 0x62) in special:
+                    continue
+                count += 1
+                text, _, _ = we.decode(b"a" + raw + b"z", label, False)
+                if text != "a" + expected + "z":
+                    wrong.append((raw, expected, text))
+            with self.subTest(index=name):
+                self.assertGreater(count, 5000)
+                self.assertEqual(wrong[:5], [])
+
+    def test_big5_pointer_pairs_and_the_reviewed_byte(self):
+        self.assertEqual(we.decode(b"\x88\x62\x88\xa5", "big5", False)[0], "\u00ca\u0304\u00ea\u030c")
+        self.assertEqual(we.decode(b"\xa1\xe3", "big5", False)[0], "\uff5e")  # Python's big5hkscs gives U+223C
+
+    def test_gb18030_four_byte_and_euro(self):
+        self.assertEqual(we.decode("😀".encode("gb18030") + b"\x80", "gb18030", False)[0], "😀\u20ac")
+        self.assertEqual(we.decode(b"\x84\x31\xa4\x39\x84\x31\xa5\x30", "gb18030", False)[0], "\uffff\ufffd")  # pointers 39419 and 39420
+        self.assertEqual(we.decode(b"\x81\x30\x81", "gb18030", False)[0], "\ufffd")  # truncated at the end
+
+    def test_errors_restore_an_ascii_trail_byte(self):
+        for label, lead in [("big5", b"\xa4"), ("euc-kr", b"\xb0"), ("shift_jis", b"\x88"), ("gbk", b"\xb0"), ("euc-jp", b"\xb0")]:
+            with self.subTest(label=label):
+                self.assertEqual(we.decode(lead + b"\x0a quote", label, False)[0], "\ufffd\n quote")
+                self.assertEqual(we.decode(b"quote " + lead, label, False)[0], "quote \ufffd")
+
+    def test_shift_jis_single_bytes_and_eudc(self):
+        self.assertEqual(we.decode(b"\x80\xa1\xdf\xa0", "shift_jis", False)[0], "\x80\uff61\uff9f\ufffd")
+        self.assertEqual(we.decode(b"\xf0\x40", "shift_jis", False)[0], "\ue000")
+
+    def test_euc_jp_half_width_katakana_and_jis0212(self):
+        self.assertEqual(we.decode(b"\x8e\xb1", "euc-jp", False)[0], "\uff71")
+        self.assertEqual(we.decode(b"\x8f\xa2\xaf", "euc-jp", False)[0], chr(INDEXES["jis0212"][(0xA2 - 0xA1) * 94 + 0xAF - 0xA1]))
+
+
+class MimeTests(unittest.TestCase):
+    CASES = [
+        ("text/html; charset=gbk", ("text/html", {"charset": "gbk"})),
+        ("TEXT/HTML;CHARSET=KOI8-R", ("text/html", {"charset": "KOI8-R"})),
+        ("text/html; charset*=utf-8''windows-1252", ("text/html", {"charset*": "utf-8''windows-1252"})),
+        ("text/html;charset=gbk;charset=utf-8", ("text/html", {"charset": "gbk"})),
+        ('text/html; charset="Shift_JIS"; x=1', ("text/html", {"charset": "Shift_JIS", "x": "1"})),
+        ('text/html; charset="a\\"b"', ("text/html", {"charset": 'a"b'})),
+        ("text/html;charset=;charset=gbk", ("text/html", {"charset": "gbk"})),
+        ("text/html ; charset = gbk", ("text/html", {})),
+        ("nonsense", None),
+        ("/html", None),
+        (None, None),
+    ]
+
+    def test_cases(self):
+        for header, expected in self.CASES:
+            with self.subTest(header=header):
+                self.assertEqual(we.parse_mime_type(header), expected)
 
 
 class SniffOrderTests(unittest.TestCase):

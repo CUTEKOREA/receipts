@@ -2,6 +2,7 @@
 """Shared text, matching, fetching, and snapshot helpers for receipts."""
 
 import hashlib
+import http.client
 import io
 import logging
 import json
@@ -247,7 +248,7 @@ def pdf_to_text(body: bytes) -> Tuple[Optional[str], Optional[str]]:
     try:
         reader = PdfReader(io.BytesIO(body))
         if reader.is_encrypted and not reader.decrypt(""):
-            return None, "encrypted PDF"
+            return None, "encrypted PDF: needs a password to open"
         pages = [page.extract_text() or "" for page in reader.pages]
     except Exception as error:  # pypdf raises many types on malformed or encrypted files
         return None, "unreadable PDF ({})".format(error.__class__.__name__)
@@ -268,7 +269,10 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             final_url = response.geturl()
-            content_type = response.headers.get_content_type().lower()
+            # WHATWG MIME parsing (first Content-Type header). Missing or unparseable is read as
+            # text/plain, as before; charset parameters only count under the exact name "charset".
+            mime = whatwg_encoding.parse_mime_type(response.headers.get("Content-Type"))
+            content_type, parameters = mime if mime else ("text/plain", {})
             body = response.read(MAX_PDF_BYTES + 1)
             is_pdf = content_type == "application/pdf" or (
                 content_type == "application/octet-stream" and body.startswith(b"%PDF-")
@@ -294,7 +298,7 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
                 # WHATWG order: BOM, then the HTTP charset, then <meta> in the first 1024 bytes,
                 # then UTF-8. Bad bytes become U+FFFD; the declared encoding is never swapped.
                 decoded, _, why = whatwg_encoding.decode(
-                    body, response.headers.get_content_charset(), content_type in HTML_TYPES
+                    body, parameters.get("charset"), content_type in HTML_TYPES
                 )
                 if decoded is None:
                     text = None
@@ -327,7 +331,7 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
         else:
             detail = str(reason) or error.__class__.__name__
         return _failure(url, detail)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, http.client.HTTPException) as error:  # e.g. IncompleteRead on a broken chunk
         return _failure(url, str(error) or error.__class__.__name__)
 
 

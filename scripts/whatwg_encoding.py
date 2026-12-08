@@ -3,14 +3,16 @@
 
 Order: byte order mark, then the HTTP Content-Type charset, then (HTML only) the
 <meta> prescan of the first 1024 bytes, then UTF-8. Labels come from the vendored
-whatwg/encodings.json; single-byte encodings decode through the vendored WHATWG
-indexes, not Python's codecs (ten of Python's cp/koi8 tables differ from the standard).
+whatwg/encodings.json. Legacy encodings decode with the standard's own decoder
+algorithms over the vendored whatwg/indexes.json, not Python's codecs: Python's tables
+differ from the standard (ten single-byte tables, and e.g. Big5 0xA1E3).
 """
 
+import bisect
 import codecs
 import json
 import os
-from typing import Dict, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 _DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "whatwg")
 _WHITESPACE = b"\t\n\x0c\r "
@@ -18,8 +20,8 @@ _STR_WHITESPACE = "\t\n\x0c\r "
 
 with open(os.path.join(_DATA, "encodings.json"), "r", encoding="utf-8") as _handle:
     _GROUPS = json.load(_handle)
-with open(os.path.join(_DATA, "single-byte-indexes.json"), "r", encoding="utf-8") as _handle:
-    _SINGLE_BYTE = json.load(_handle)
+with open(os.path.join(_DATA, "indexes.json"), "r", encoding="utf-8") as _handle:
+    _INDEXES = json.load(_handle)
 
 LABELS: Dict[str, str] = {
     label: encoding["name"]
@@ -28,20 +30,10 @@ LABELS: Dict[str, str] = {
     for label in encoding["labels"]
 }
 
-# Multi-byte decoders use the closest Python codec.
-# shortcut: Python's tables can differ from the WHATWG indexes on rare code points; vendor
-# those indexes too if a real page ever depends on one.
-_PYTHON_CODECS = {
-    "UTF-8": "utf-8",
-    "UTF-16BE": "utf-16-be",
-    "UTF-16LE": "utf-16-le",
-    "GBK": "gb18030",  # the standard's GBK decoder is its gb18030 decoder
-    "gb18030": "gb18030",
-    "Big5": "big5hkscs",
-    "EUC-JP": "euc_jp",
-    "Shift_JIS": "cp932",
-    "EUC-KR": "cp949",
-}
+# UTF-8 and UTF-16 use Python's codecs: both replace each ill-formed sequence with U+FFFD and
+# never drop or reinterpret valid code units. shortcut: the number of U+FFFD for one bad
+# sequence may differ from the standard, which cannot change whether a real quote matches.
+_PYTHON_CODECS = {"UTF-8": "utf-8", "UTF-16BE": "utf-16-be", "UTF-16LE": "utf-16-le"}
 
 # Not decoded: "replacement" turns the whole document into one U+FFFD, and ISO-2022-JP
 # is a stateful escape encoding where bytes change meaning. Either could make a quote
@@ -56,7 +48,7 @@ def _charmap(name: str) -> str:
     if name == "x-user-defined":
         high = [chr(0xF780 + byte) for byte in range(128)]
     else:
-        index = _SINGLE_BYTE["iso-8859-8" if name == "ISO-8859-8-I" else name.lower()]
+        index = _INDEXES["iso-8859-8" if name == "ISO-8859-8-I" else name.lower()]
         high = ["￾" if point is None else chr(point) for point in index]
     return "".join(chr(byte) for byte in range(128)) + "".join(high)
 
@@ -67,6 +59,88 @@ _CHARMAPS = {
     for encoding in group["encodings"]
     if group["heading"] == "Legacy single-byte encodings" or encoding["name"] == "x-user-defined"
 }
+
+
+_HTTP_WHITESPACE = "\t\n\r "
+_TOKEN = set("!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+
+
+def _quoted_string_ok(value: str) -> bool:
+    return all(c == "\t" or "\x20" <= c <= "\x7e" or "\x80" <= c <= "\xff" for c in value)
+
+
+def parse_mime_type(header: Optional[str]) -> Optional[Tuple[str, Dict[str, str]]]:
+    """WHATWG MIME Sniffing "parse a MIME type": (lowercase essence, parameters) or None.
+
+    Unlike email.message, a parameter named "charset*" stays "charset*", and the first
+    "charset" wins over later duplicates.
+    """
+    if header is None:
+        return None
+    text = header.strip(_HTTP_WHITESPACE)
+    slash = text.find("/")
+    if slash <= 0 or not set(text[:slash]) <= _TOKEN:
+        return None
+    end = text.find(";", slash)
+    end = len(text) if end < 0 else end
+    subtype = text[slash + 1 : end].rstrip(_HTTP_WHITESPACE)
+    if not subtype or not set(subtype) <= _TOKEN:
+        return None
+    essence = (text[:slash] + "/" + subtype).lower()
+    parameters: Dict[str, str] = {}
+    pos = end
+    while pos < len(text):
+        pos += 1  # past ";"
+        while pos < len(text) and text[pos] in _HTTP_WHITESPACE:
+            pos += 1
+        start = pos
+        while pos < len(text) and text[pos] not in ";=":
+            pos += 1
+        name = text[start:pos].lower()
+        if pos < len(text):
+            if text[pos] == ";":
+                continue
+            pos += 1  # past "="
+        if pos >= len(text):
+            break
+        if text[pos] == '"':
+            value, pos = _http_quoted_string(text, pos)
+            while pos < len(text) and text[pos] != ";":
+                pos += 1
+        else:
+            start = pos
+            while pos < len(text) and text[pos] != ";":
+                pos += 1
+            value = text[start:pos].rstrip(_HTTP_WHITESPACE)
+            if not value:
+                continue
+        if name and set(name) <= _TOKEN and _quoted_string_ok(value) and name not in parameters:
+            parameters[name] = value
+    return essence, parameters
+
+
+def _http_quoted_string(text: str, pos: int) -> Tuple[str, int]:
+    """Fetch "collect an HTTP quoted string" with extract-value true; pos is at the opening quote."""
+    value = []
+    pos += 1
+    while True:
+        start = pos
+        while pos < len(text) and text[pos] not in '"\\':
+            pos += 1
+        value.append(text[start:pos])
+        if pos >= len(text):
+            break
+        quote_or_backslash = text[pos]
+        pos += 1
+        if quote_or_backslash == "\\":
+            if pos >= len(text):
+                value.append("\\")
+                break
+            value.append(text[pos])
+            pos += 1
+        else:
+            break
+    return "".join(value), pos
 
 
 def get_encoding(label: Optional[str]) -> Optional[str]:
@@ -290,6 +364,195 @@ def _prescan(data: _Bytes) -> Optional[str]:
         data[pos]  # running out of bytes ends the prescan
 
 
+_FFFD = "\ufffd"
+
+
+def _index(name: str, pointer: Optional[int]) -> Optional[int]:
+    """Encoding "index code point": null for a missing pointer."""
+    table = _INDEXES[name]
+    return table[pointer] if pointer is not None and 0 <= pointer < len(table) else None
+
+
+_RANGES = _INDEXES["gb18030-ranges"]
+_RANGE_POINTERS = [pointer for pointer, _ in _RANGES]
+
+
+def _gb18030_ranges(pointer: int) -> Optional[int]:
+    if 39419 < pointer < 189000 or pointer > 1237575:
+        return None
+    if pointer == 7457:
+        return 0xE7C7
+    offset, code_point = _RANGES[bisect.bisect_right(_RANGE_POINTERS, pointer) - 1]
+    return code_point + pointer - offset
+
+
+def _two_byte(
+    data: bytes,
+    out: List[str],
+    i: int,
+    lookup: Callable[[int, int], Optional[str]],
+) -> int:
+    """Shared tail of the lead/trail decoders: emit, or error and restore an ASCII trail byte."""
+    if i + 1 >= len(data):
+        out.append(_FFFD)  # end of queue after a lead byte
+        return len(data)
+    found = lookup(data[i], data[i + 1])
+    if found is not None:
+        out.append(found)
+        return i + 2
+    out.append(_FFFD)
+    return i + 1 if data[i + 1] < 0x80 else i + 2
+
+
+def _chr(code_point: Optional[int]) -> Optional[str]:
+    return None if code_point is None else chr(code_point)
+
+
+def _decode_gb18030(data: bytes) -> str:
+    out: List[str] = []
+    i, end = 0, len(data)
+    while i < end:
+        byte = data[i]
+        if byte < 0x80:
+            out.append(chr(byte))
+            i += 1
+        elif byte == 0x80:
+            out.append("\u20ac")
+            i += 1
+        elif byte == 0xFF:
+            out.append(_FFFD)
+            i += 1
+        elif i + 1 < end and 0x30 <= data[i + 1] <= 0x39:
+            if i + 2 >= end:
+                out.append(_FFFD)
+                break
+            if not 0x81 <= data[i + 2] <= 0xFE:
+                out.append(_FFFD)  # restore second and third
+                i += 1
+                continue
+            if i + 3 >= end:
+                out.append(_FFFD)
+                break
+            if not 0x30 <= data[i + 3] <= 0x39:
+                out.append(_FFFD)  # restore second, third and fourth
+                i += 1
+                continue
+            pointer = (
+                (byte - 0x81) * 12600 + (data[i + 1] - 0x30) * 1260 + (data[i + 2] - 0x81) * 10 + data[i + 3] - 0x30
+            )
+            out.append(_chr(_gb18030_ranges(pointer)) or _FFFD)
+            i += 4
+        else:
+            def lookup(lead: int, trail: int) -> Optional[str]:
+                if 0x40 <= trail <= 0x7E or 0x80 <= trail <= 0xFE:
+                    return _chr(_index("gb18030", (lead - 0x81) * 190 + trail - (0x40 if trail < 0x7F else 0x41)))
+                return None
+
+            i = _two_byte(data, out, i, lookup)
+    return "".join(out)
+
+
+_BIG5_PAIRS = {1133: "\u00ca\u0304", 1135: "\u00ca\u030c", 1164: "\u00ea\u0304", 1166: "\u00ea\u030c"}
+
+
+def _big5_lookup(lead: int, trail: int) -> Optional[str]:
+    if not (0x40 <= trail <= 0x7E or 0xA1 <= trail <= 0xFE):
+        return None
+    pointer = (lead - 0x81) * 157 + trail - (0x40 if trail < 0x7F else 0x62)
+    return _BIG5_PAIRS.get(pointer) or _chr(_index("big5", pointer))
+
+
+def _shift_jis_lookup(lead: int, trail: int) -> Optional[str]:
+    if not (0x40 <= trail <= 0x7E or 0x80 <= trail <= 0xFC):
+        return None
+    pointer = (lead - (0x81 if lead < 0xA0 else 0xC1)) * 188 + trail - (0x40 if trail < 0x7F else 0x41)
+    if 8836 <= pointer <= 10715:
+        return chr(0xE000 - 8836 + pointer)  # Windows EUDC
+    return _chr(_index("jis0208", pointer))
+
+
+def _euc_kr_lookup(lead: int, trail: int) -> Optional[str]:
+    return _chr(_index("euc-kr", (lead - 0x81) * 190 + trail - 0x41)) if 0x41 <= trail <= 0xFE else None
+
+
+def _lead_trail(is_lead: Callable[[int], bool], lookup: Callable[[int, int], Optional[str]], single: Callable[[int], Optional[str]]):
+    def decode_bytes(data: bytes) -> str:
+        out: List[str] = []
+        i = 0
+        while i < len(data):
+            byte = data[i]
+            found = single(byte)
+            if found is not None:
+                out.append(found)
+                i += 1
+            elif is_lead(byte):
+                i = _two_byte(data, out, i, lookup)
+            else:
+                out.append(_FFFD)
+                i += 1
+        return "".join(out)
+
+    return decode_bytes
+
+
+def _ascii(byte: int) -> Optional[str]:
+    return chr(byte) if byte < 0x80 else None
+
+
+def _shift_jis_single(byte: int) -> Optional[str]:
+    if byte <= 0x80:
+        return chr(byte)
+    return chr(0xFF61 - 0xA1 + byte) if 0xA1 <= byte <= 0xDF else None
+
+
+def _decode_euc_jp(data: bytes) -> str:
+    out: List[str] = []
+    i, end = 0, len(data)
+    while i < end:
+        byte = data[i]
+        if byte < 0x80:
+            out.append(chr(byte))
+            i += 1
+            continue
+        if not (byte in (0x8E, 0x8F) or 0xA1 <= byte <= 0xFE):
+            out.append(_FFFD)
+            i += 1
+            continue
+        if i + 1 >= end:
+            out.append(_FFFD)
+            break
+        trail = data[i + 1]
+        if byte == 0x8E and 0xA1 <= trail <= 0xDF:
+            out.append(chr(0xFF61 - 0xA1 + trail))
+            i += 2
+            continue
+        table = "jis0208"
+        if byte == 0x8F and 0xA1 <= trail <= 0xFE:
+            table = "jis0212"  # three bytes: 0x8F, then a jis0212 lead and trail
+            i += 1
+            byte = trail
+            if i + 1 >= end:
+                out.append(_FFFD)
+                break
+            trail = data[i + 1]
+        found = None
+        if 0xA1 <= byte <= 0xFE and 0xA1 <= trail <= 0xFE:
+            found = _chr(_index(table, (byte - 0xA1) * 94 + trail - 0xA1))
+        out.append(found or _FFFD)
+        i += 2 if found or trail >= 0x80 else 1
+    return "".join(out)
+
+
+_MULTI_BYTE: Dict[str, Callable[[bytes], str]] = {
+    "GBK": _decode_gb18030,  # the standard's GBK decoder is the gb18030 decoder
+    "gb18030": _decode_gb18030,
+    "Big5": _lead_trail(lambda b: 0x81 <= b <= 0xFE, _big5_lookup, _ascii),
+    "EUC-JP": _decode_euc_jp,
+    "Shift_JIS": _lead_trail(lambda b: 0x81 <= b <= 0x9F or 0xE0 <= b <= 0xFC, _shift_jis_lookup, _shift_jis_single),
+    "EUC-KR": _lead_trail(lambda b: 0x81 <= b <= 0xFE, _euc_kr_lookup, _ascii),
+}
+
+
 def sniff(body: bytes, header_label: Optional[str], is_html: bool) -> Tuple[str, int, str]:
     """Return (encoding name, bytes to skip, how it was found)."""
     found, skip = bom_sniff(body)
@@ -313,6 +576,8 @@ def decode(body: bytes, header_label: Optional[str], is_html: bool) -> Tuple[Opt
         return None, name, UNSUPPORTED[name]
     if name in _CHARMAPS:
         text = codecs.charmap_decode(payload, "replace", _CHARMAPS[name])[0]
+    elif name in _MULTI_BYTE:
+        text = _MULTI_BYTE[name](payload)
     else:
         text = payload.decode(_PYTHON_CODECS[name], errors="replace")
     return text, name, source

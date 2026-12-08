@@ -185,8 +185,8 @@ class FetchTests(unittest.TestCase):
 
     def test_bad_byte_does_not_switch_to_utf8(self):
         from receipts_lib import match_quote
-        body = b"The caf\xc3\xa9 serves delicious coffee every morning.\x81"
-        self.assertNotIn("café", body.decode("windows-1252", errors="replace"))
+        # 0xA5 is undefined in ISO-8859-3, so the body has a real decoding error.
+        body = b"The caf\xc3\xa9 serves delicious coffee every morning.\xa5"
         import unittest.mock as mock, io
         class Response(io.BytesIO):
             headers = __import__("email.message", fromlist=["Message"]).Message()
@@ -194,7 +194,7 @@ class FetchTests(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self, *a): return False
         response = Response(body)
-        response.headers["Content-Type"] = "text/plain; charset=windows-1252"
+        response.headers["Content-Type"] = "text/plain; charset=iso-8859-3"
         with mock.patch("urllib.request.urlopen", return_value=response):
             result = fetch_url("https://example.test/")
         self.assertEqual(match_quote("The café serves delicious coffee every morning.", result.text), "not_found")
@@ -233,6 +233,42 @@ class FetchTests(unittest.TestCase):
         result = fetch_bytes(body, "text/html")
         self.assertEqual(match_quote("café serves coffee every day here", result.text), "verified")
 
+    def test_charset_star_parameter_is_not_charset(self):
+        body = "<meta charset=utf-8><p>The café serves delicious coffee every morning.</p>".encode("utf-8")
+        result = fetch_bytes(body, "text/html; charset*=utf-8''windows-1252")
+        self.assertEqual(match_quote("The café serves delicious coffee every morning.", result.text), "verified")
+        self.assertEqual(match_quote("The cafÃ© serves delicious coffee every morning.", result.text), "not_found")
+
+    def test_big5_uses_the_whatwg_index(self):
+        result = fetch_bytes(b"The reported symbol is \xa1\xe3 in this source.", "text/plain; charset=big5")
+        self.assertEqual(match_quote("The reported symbol is \u223c in this source.", result.text), "not_found")
+        self.assertEqual(match_quote("The reported symbol is ~ in this source.", result.text), "verified")
+
+    def test_broken_chunked_body_is_fetch_failed(self):
+        import socket
+        import threading
+
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+
+        def serve():
+            connection, _ = listener.accept()
+            connection.recv(4096)
+            connection.sendall(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nTransfer-Encoding: chunked\r\n\r\nnothex\r\n"
+            )
+            connection.close()
+
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        try:
+            result = fetch_url("http://127.0.0.1:{}/".format(listener.getsockname()[1]))
+        finally:
+            listener.close()
+            thread.join(timeout=2)
+        self.assertEqual(result.status, "fetch_failed")
+
     # PDF: optional pypdf.
     @unittest.skipUnless(HAVE_PYPDF, "pypdf not installed")
     def test_pdf_text_is_extracted_and_matched(self):
@@ -266,6 +302,19 @@ class FetchTests(unittest.TestCase):
         result = fetch_bytes(buffer.getvalue(), "application/pdf")
         self.assertEqual(result.status, "fetch_failed")
         self.assertIn("encrypted", result.detail)
+
+    @unittest.skipUnless(HAVE_PYPDF, "pypdf not installed")
+    def test_pdf_with_only_an_owner_password_is_read(self):
+        # Anyone can open it (browsers do); only a PDF that needs a password to open fails.
+        import io
+        from pypdf import PdfReader, PdfWriter
+
+        writer = PdfWriter(clone_from=PdfReader(os.path.join(FIXTURES, "text.pdf")))
+        writer.encrypt(user_password="", owner_password="owner", algorithm="RC4-128")
+        buffer = io.BytesIO()
+        writer.write(buffer)
+        result = fetch_bytes(buffer.getvalue(), "application/pdf")
+        self.assertEqual(result.status, "ok", result.detail)
 
     def test_pdf_without_pypdf_says_how_to_install(self):
         import unittest.mock as mock
