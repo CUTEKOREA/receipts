@@ -185,7 +185,35 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(page_language(doc("Python was released.", language='"><script>')), "en")
         rendered = render_document(doc("KTX는 2004년에 개통했습니다.", "Python was released in 1991."))
         self.assertIn('<html lang="ko">', rendered)
-        self.assertIn('<footer lang="en">', rendered)
+        self.assertIn("<footer><p>receipts로 만듦</p>", rendered)  # page wording follows the text
+        self.assertNotIn('lang="en"', rendered)
+        french = render_document(doc("Python est sorti en 1991.", language="fr"))
+        self.assertIn('<html lang="fr">', french)
+        self.assertIn('<footer lang="en"><p>Made with receipts</p>', french)  # no French table: English, marked
+
+    def test_page_wording_per_language(self):
+        import re as re_module
+        from render import ui_language
+        from ui_text import UI_TEXT, _KEYS
+        self.assertEqual([ui_language(tag) for tag in ("ko-KR", "ja", "zh", "zh-Hans", "zh-Hant", "zh-TW", "fr", "en")],
+                         ["ko", "ja", "zh", "zh", "en", "en", "en", "en"])
+        placeholders = re_module.compile(r"{[^}]*}")
+        for code, table in UI_TEXT.items():
+            for key in _KEYS:
+                with self.subTest(language=code, key=key):
+                    self.assertEqual(len(placeholders.findall(key)), len(placeholders.findall(table[key])))
+        document = {"schema": "receipts/1", "language": "ja", "sentences": [
+            {"id": "s1", "para": 1, "text": "Pythonは1991年。", "effective": "unsupported", "flags": ["fake_receipt"],
+             "claims": [{"text": "1991年", "effective": "supported", "receipts": ["r1"]}],
+             "receipts": [{"id": "r1", "url": "https://x.test/", "quote": "q" * 30, "stance": "supports",
+                           "status": "not_found"}]}]}
+        rendered = render_document(document)
+        for words in ("要確認", "一部根拠あり: 1句中1句に検証済みレシートあり", "ページにない", "引用した文言が引用先のページにない"):
+            self.assertIn(words, rendered)
+        self.assertNotIn("Needs attention", rendered)
+        # Machine summaries keep English labels whatever the page language.
+        from render import summary_json
+        self.assertEqual(summary_json(document)["problems"][0]["label"], "partly backed")
 
     def test_verdicts_shown_as_text(self):
         document = {"schema": "receipts/1", "sentences": [
@@ -195,7 +223,7 @@ class RenderTests(unittest.TestCase):
         ]}
         rendered = render_document(document)
         for label in ("backed", "contradicted", "no receipt"):
-            self.assertIn('<span class="vlabel" lang="en">{}</span>'.format(label), rendered)
+            self.assertIn('<span class="vlabel">{}</span>'.format(label), rendered)
             self.assertIn('aria-label="{}"'.format(label), rendered)
 
     def test_wrong_schema_is_bad_input(self):
