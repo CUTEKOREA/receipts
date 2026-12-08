@@ -71,6 +71,10 @@ Line-end hyphens: where a line ends in `-` between two word characters (`coop-�
 also matches with the line break removed and the hyphen kept (`coop-eration`, `12-30`) and, only when
 both neighbours are letters, with the hyphen dropped too (`cooperation`). A digit range such as
 `12-⏎30` never matches `1230`. The quote itself is never rewritten.
+The choice applies to the whole page at once: the page is tried with every line-end hyphen kept,
+or with every letter-to-letter one dropped. A quote that needs one dropped and another kept
+(`international co-operation` against `inter-⏎national co-⏎operation`) is `not_found`; quote a
+shorter span that crosses only one of them.
 
 ## How `verify.py` reads a fetched page
 

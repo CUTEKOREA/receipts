@@ -45,6 +45,13 @@ class NormaliseTests(unittest.TestCase):
         self.assertEqual(match_quote("the cooperation ran from 2019-2021 in total", mixed), "verified")
         self.assertEqual(match_quote("the cooperation ran from 20192021 in total", mixed), "not_found")
 
+    def test_mixed_line_end_hyphens_are_a_documented_miss(self):
+        # docs/schema.md: one choice for the whole page, so a mixed quote is not found.
+        page = "We support inter-\nnational co-\noperation today."
+        self.assertEqual(match_quote("We support international co-operation today.", page), "not_found")
+        self.assertEqual(match_quote("We support international cooperation today.", page), "verified")
+        self.assertEqual(match_quote("We support inter-national co-operation today.", page), "verified")
+
     def test_soft_hyphen_is_ignored(self):
         self.assertEqual(match_quote("the cooperation agreement was signed", "the coop\u00aderation agreement was signed"), "verified")
 
