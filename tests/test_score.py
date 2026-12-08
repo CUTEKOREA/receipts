@@ -55,6 +55,12 @@ class ScoreTests(unittest.TestCase):
             },
         )
 
+    def test_ambiguous_answer_key_match_raises(self):
+        sys.path.insert(0, os.path.join(ROOT, "evals"))
+        import score
+        with self.assertRaises(ValueError):
+            score._find_sentence([{"text": "960 kilometers, more"}, {"text": "960 kilometers"}], "960 kilometers")
+
 
 if __name__ == "__main__":
     unittest.main()

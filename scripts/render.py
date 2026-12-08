@@ -311,6 +311,12 @@ footer p { margin: .25rem 0; }
         "<header><h1>{}</h1>".format(html.escape(str(title))),
         '<p class="checked">Checked {}</p>'.format(html.escape(str(checked_at))),
         '<p class="summary">{}</p>'.format(html.escape(verdict_line)),
+        (
+            '<p class="attention">Offline check: quotes were matched against saved snapshots, '
+            "not re-fetched pages. Re-run verify.py without --offline before trusting ✅.</p>"
+            if document.get("verified_with") == "offline-snapshots"
+            else ""
+        ),
         '<div class="bar" aria-label="{}">'.format(html.escape(verdict_line, quote=True)),
     ]
     denominator = counts["claims"] or 1

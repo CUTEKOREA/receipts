@@ -115,6 +115,11 @@ class FetchTests(unittest.TestCase):
             self.assertEqual(failed.returncode, 3)
             self.assertIn("HTTP 403", failed.stdout)
 
+    def test_meta_charset_without_header_charset(self):
+        result = fetch_url(self.base + "/euc-kr.html")
+        self.assertEqual(result.status, "ok")
+        self.assertIn("한글 인용문이 실제로 존재하는", result.text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -102,6 +102,13 @@ class RenderTests(unittest.TestCase):
         )
         self.assertIn("1 claims · 0 backed · 1 no receipt · 0 contradicted", rendered)
 
+    def test_offline_run_is_labelled(self):
+        from render import render_document
+        page = render_document({"schema": "receipts/1", "verified_with": "offline-snapshots", "sentences": []})
+        self.assertIn("Offline check", page)
+        page = render_document({"schema": "receipts/1", "verified_with": "live-fetch", "sentences": []})
+        self.assertNotIn("Offline check", page)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -200,6 +200,14 @@ def _failure(
     )
 
 
+_META_CHARSET_RE = re.compile(rb"""<meta[^>]+charset\s*=\s*["']?([A-Za-z0-9_.:-]+)""", re.I)
+
+
+def _meta_charset(body: bytes) -> Optional[str]:
+    match = _META_CHARSET_RE.search(body[:4096])
+    return match.group(1).decode("ascii") if match else None
+
+
 def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
     """Fetch one URL without raising for ordinary network/content failures."""
     if urllib.parse.urlsplit(url).scheme.lower() not in {"http", "https"}:
@@ -224,7 +232,7 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
                     final_url=final_url,
                     content_type=content_type,
                 )
-            charset = response.headers.get_content_charset() or "utf-8"
+            charset = response.headers.get_content_charset() or _meta_charset(body) or "utf-8"
             try:
                 decoded = body.decode(charset)
             except (LookupError, UnicodeDecodeError):

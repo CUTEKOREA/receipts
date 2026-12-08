@@ -298,7 +298,7 @@ def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
 def main(argv: Sequence[str] = None) -> int:
     args = parse_args(argv)
     try:
-        with open(args.input, "r", encoding="utf-8") as handle:
+        with open(args.input, "r", encoding="utf-8", newline="") as handle:
             text = handle.read()
         document = split_document(text, args.input)
         payload = json.dumps(document, ensure_ascii=False, indent=2) + "\n"

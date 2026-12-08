@@ -246,6 +246,7 @@ def verify_document(
         for sentence in sentences
         for receipt in sentence.get("receipts", [])
     ]
+    document["verified_with"] = "offline-snapshots" if offline else "live-fetch"
     document["summary"] = {
         "sentences": len(sentences),
         "claims": len(sentences) - effective_counts["not_a_claim"],

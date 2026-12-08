@@ -114,6 +114,18 @@ print("This code. is ignored.")
         text = "See [docs](https://x.example/a) for more. It works."
         self.assertEqual(len(splitter.split_document(text, "t.md")["sentences"]), 2)
 
+    def test_crlf_offsets_round_trip_through_cli(self):
+        import subprocess, tempfile, json
+        raw = b"First claim here.\r\nSecond claim here."
+        with tempfile.NamedTemporaryFile("wb", suffix=".md", delete=False) as handle:
+            handle.write(raw)
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "split.py"), handle.name],
+                             capture_output=True, text=True, check=True).stdout
+        os.unlink(handle.name)
+        text = raw.decode("utf-8")
+        for sentence in json.loads(out)["sentences"]:
+            self.assertEqual(text[sentence["start"]:sentence["end"]], sentence["text"])
+
 
 if __name__ == "__main__":
     unittest.main()

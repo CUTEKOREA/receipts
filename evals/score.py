@@ -103,10 +103,10 @@ def verifier_eval() -> Tuple[bool, List[Dict[str, str]]]:
 
 
 def _find_sentence(sentences: List[Dict[str, Any]], substring: str) -> Dict[str, Any]:
-    for sentence in sentences:
-        if substring in str(sentence.get("text", "")):
-            return sentence
-    return {}
+    hits = [s for s in sentences if substring in str(s.get("text", ""))]
+    if len(hits) > 1:
+        raise ValueError("answer key match {!r} hits {} sentences".format(substring, len(hits)))
+    return hits[0] if hits else {}
 
 
 def _score_run(
