@@ -17,11 +17,11 @@ FREE_CONSTANTS = {Decimal(1), Decimal(100), Decimal(1000), Decimal(1000000), Dec
 MAX_EXPR_CHARS = 400
 
 
-SIGNED_RE = re.compile(r"(?<![\w.,])[-\u2212]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\d,])")
+SIGNED_RE = re.compile(r"(?<![\d.,])[-\u2212]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\d,])")
 
 
 def signed_numbers_in(text: str) -> Set[Decimal]:
-    """Numbers with their sign ("-3" is -3, "2020-2024" is two positive numbers)."""
+    """Numbers with their sign ("-3" and "is-3" are -3; "2020-2024" is two positive numbers)."""
     found = set()
     for match in SIGNED_RE.finditer(text):
         try:
@@ -79,7 +79,8 @@ def evaluate(expr: str) -> Tuple[Decimal, list]:
         raise ValueError("not an arithmetic expression ({})".format(error.msg))
     operands: list = []
     with localcontext() as context:
-        context.prec = 60
+        # Enough digits that + - * are exact for any expression this long; only / rounds.
+        context.prec = 2 * len(source) + 60
         return _evaluate(tree, operands, source), operands
 
 
@@ -115,7 +116,7 @@ def check(entry: Dict, sentence_text: str, document_numbers: Iterable[Decimal]) 
     places = len(stated_clean.split(".", 1)[1]) if "." in stated_clean else 0
     try:
         with localcontext() as context:
-            context.prec = 60
+            context.prec = 2 * MAX_EXPR_CHARS + 60
             shown = format(value.quantize(Decimal(1).scaleb(-(places + 2))), "f")
             status = "consistent" if abs(value - stated_value) <= tolerance(stated_clean) else "mismatch"
     except ArithmeticError:

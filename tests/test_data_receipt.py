@@ -145,3 +145,23 @@ class DataReviewRegressionTests(unittest.TestCase):
         dumped = result.final_url + result.text + json.dumps(result.metadata())
         self.assertNotIn("canary", dumped)
         self.assertNotIn("A%2bB", dumped)
+
+
+class DataReview6Tests(unittest.TestCase):
+    def test_overflow_and_precision(self):
+        self.assertEqual(check('{"v":1e1000000}', {"path": ["v"], "value": "0"})[0], "not_found")
+        self.assertEqual(check('{"v":1.50000000000000000000000000001}', {"path": ["v"], "value": "1"})[0], "not_found")
+        self.assertEqual(check('{"v":1.5}', {"path": ["v"], "value": "1"})[0], "verified")
+
+    def test_json_escaped_key_and_content_type_redacted(self):
+        secret = 'k"/x'
+
+        def urlopen(request, timeout):
+            body = json.dumps({"token": secret}).replace("/", "\\/").encode()
+            return _fake_response(body, "application/x-" + secret.replace('"', ""), request.full_url)
+
+        with mock.patch.dict(os.environ, {"REVIEW_KEY": secret}), \
+                mock.patch("urllib.request.urlopen", side_effect=urlopen):
+            result = fetch_url("https://api.example.test/q?key=${REVIEW_KEY}")
+        self.assertNotIn('k\\"\\/x', result.text)
+        self.assertIn("${REVIEW_KEY}", result.text)

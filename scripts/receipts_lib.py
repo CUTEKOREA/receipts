@@ -130,8 +130,13 @@ def match_quote_pdf_spacing(quote: str, page_text: str) -> bool:
     normalised_quote = normalise(quote)
     if quote_weight(normalised_quote) < MIN_QUOTE_WEIGHT:
         return False
-    squeezed = re.sub(r"\s+", "", normalised_quote)
-    return any(squeezed in re.sub(r"\s+", "", variant) for variant in page_variants(page_text))
+    squeezed = _squeeze(normalised_quote)
+    return any(squeezed in _squeeze(variant) for variant in page_variants(page_text))
+
+
+def _squeeze(text: str) -> str:
+    # Drop spaces, except between two digits: "12 34" must not become the number 1234.
+    return re.sub(r"(?<!\d)\s+|\s+(?!\d)", "", text)
 
 
 class _TextExtractor(HTMLParser):
@@ -307,7 +312,9 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
     forms = []
     for name, secret in secrets.items():
         for form in {secret, urllib.parse.quote(secret, safe=""), urllib.parse.quote_plus(secret),
-                     json.dumps(secret)[1:-1], secret.replace("/", "\\/")}:
+                     json.dumps(secret)[1:-1], secret.replace("/", "\\/"),
+                     json.dumps(secret)[1:-1].replace("/", "\\/"),
+                     json.dumps(secret, ensure_ascii=False)[1:-1]}:
             # case-insensitive so %2f and %2F both match; over-redacting a look-alike is harmless
             forms.append((re.compile(re.escape(form), re.IGNORECASE), "${" + name + "}", len(form)))
     forms.sort(key=lambda entry: -entry[2])  # longest first so a partial form never splits one
@@ -324,6 +331,7 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
     result.url = url
     result.final_url = redact(result.final_url) or url
     result.detail = redact(result.detail)
+    result.content_type = redact(result.content_type)
     result.text = redact(result.text) or ""
     return result
 

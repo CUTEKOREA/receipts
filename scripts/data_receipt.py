@@ -10,7 +10,7 @@ fields equal those values. A filter that matches no element or several is an err
 import csv
 import io
 import json
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from typing import Any, List, Optional, Tuple
 
 from arith import tolerance
@@ -98,7 +98,14 @@ def compare(actual: Any, expected: str) -> bool:
         return normalise(str(actual)) == normalise(expected)
     if not (expected_number.is_finite() and actual_number.is_finite()):
         return False
-    return abs(actual_number - expected_number) <= tolerance(expected_clean)
+    try:
+        # Bounds from the short written value are exact; Decimal comparisons never round.
+        with localcontext() as context:
+            context.prec = len(expected_clean) + 10
+            margin = tolerance(expected_clean)
+            return expected_number - margin <= actual_number <= expected_number + margin
+    except ArithmeticError:
+        return False
 
 
 def check(text: str, spec: Any) -> Tuple[str, Optional[str], Optional[str]]:

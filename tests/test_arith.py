@@ -88,3 +88,11 @@ class ArithReviewRegressionTests(unittest.TestCase):
         long_stated = "0." + "3" * 40
         result = check({"expr": "1/3", "stated": long_stated}, "1 / 3 = {}".format(long_stated), numbers_in("1 3"))
         self.assertIn(result["status"], ("consistent", "invalid"))
+
+
+class ArithReview6Tests(unittest.TestCase):
+    def test_attached_sign_and_big_exact_sums(self):
+        self.assertEqual(check({"expr": "2+1", "stated": "3"}, "2 더하기 1의 결과는-3이다.", numbers_in("2 1"))["status"], "invalid")
+        n = 10 ** 60
+        text = "{} {} 0".format(n, n + 1)
+        self.assertEqual(check({"expr": "{}+1-{}".format(n + 1, n), "stated": "0"}, text, numbers_in(text))["status"], "mismatch")

@@ -46,3 +46,10 @@ class PdfSpacingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PdfDigitsTests(unittest.TestCase):
+    def test_spaces_between_digits_are_kept(self):
+        page = "Recorded sample readings were 12 34 and 56 units."
+        self.assertFalse(match_quote_pdf_spacing("Recorded sample readings were 1234 and 56 units.", page))
+        self.assertTrue(match_quote_pdf_spacing("Recorded sam ple readings were 12 34 and 56 units.", page))

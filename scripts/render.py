@@ -103,6 +103,7 @@ def text_fragment_url(url: str, quote: str) -> str:
         directive = "{},{}".format(_fragment_part(" ".join(words[:5])), _fragment_part(" ".join(words[-5:])))
     else:
         directive = _fragment_part(" ".join(words))
+    url = url.split(":~:", 1)[0]  # drop a text directive the source URL already carries
     joiner = ":~:text=" if "#" in url else "#:~:text="
     return url + joiner + directive
 

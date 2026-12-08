@@ -150,3 +150,9 @@ class TextFragmentTests(unittest.TestCase):
         self.assertTrue(long.endswith("#:~:text=a%20b%20c%20d%20e,h%20i%20j%20k%20l"))
         self.assertEqual(text_fragment_url("https://a.test/r.PDF", "one two"), "")
         self.assertEqual(text_fragment_url("https://a.test/q?k=${KEY}", "one two"), "")
+
+
+class TextFragmentReplaceTests(unittest.TestCase):
+    def test_existing_directive_replaced(self):
+        from render import text_fragment_url
+        self.assertEqual(text_fragment_url("https://x.test/p#:~:text=old", "new quote"), "https://x.test/p#:~:text=new%20quote")
