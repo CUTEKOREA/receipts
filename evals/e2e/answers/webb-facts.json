@@ -1,0 +1,6 @@
+{"planted": [
+  {"match": "960 kilometers", "expect": "contradicted", "kind": "altered_number"},
+  {"match": "SPF 1,000", "expect": "contradicted", "kind": "altered_number"},
+  {"match": "NASA, ESA and JAXA", "expect": "contradicted", "kind": "altered_name"}
+],
+"clean": ["December 25, 2021", "1.5 million kilometers", "14 countries", "13.5 billion years"]}

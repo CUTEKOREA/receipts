@@ -1,0 +1,272 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "input.md",
+    "title": "input.md",
+    "chars": 764,
+    "sha256": "ded413e76626741beef0c22d12f0747c5e3126adb62b408258a7e9a147a863f9"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 79,
+      "text": "기억에 따르면 KTX는 2004년 4월 1일 영업 운행을 시작한 한국 고속철도로, 아래 출처 링크와 원문은 이번 답변에서 확인하지 않았습니다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Opening date matches.",
+      "receipts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "quote": "KTX services were launched on April 1, 2004.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4bc6651202d1.txt",
+          "fetched_at": "2026-12-07T12:15:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 80,
+      "end": 197,
+      "text": "KTX는 “Korea Train Express”의 약자이며, 개통 당시 서울∼부산 경부선과 용산∼목포 호남선 계통을 운행했습니다. [참고: KTX](https://en.wikipedia.org/wiki/KTX)",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "anchor": "참고: KTX"
+        }
+      ],
+      "inline_quotes": [
+        "Korea Train Express"
+      ],
+      "cited_checks": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "quote": "Korea Train Express",
+          "status": "too_short"
+        }
+      ],
+      "effective": "unsupported",
+      "flags": [],
+      "verdict": "unsupported",
+      "note": "The name and the Honam route to Mokpo are backed, but no fetched page says the Honam service started from Yongsan at opening. Wikipedia also spells the name \"Korea Train eXpress\".",
+      "receipts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "quote": "KTX (Korea Train eXpress, Korean: 한국고속철도) is the first high-speed rail system in South Korea",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4bc6651202d1.txt",
+          "fetched_at": "2026-12-07T12:15:20Z",
+          "detail": null
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "quote": "the upgrade and electrification of the Honam Line from Daejeon to Mokpo, providing a second route for KTX services",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4bc6651202d1.txt",
+          "fetched_at": "2026-12-07T12:15:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 198,
+      "end": 326,
+      "text": "경부고속철도 건설은 1992년에 시작됐으며, 2004년 개통 때는 고속선과 기존선을 함께 이용했습니다. [참고: 경부고속선](https://en.wikipedia.org/wiki/Gyeongbu_high-speed_railway)",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Gyeongbu_high-speed_railway",
+          "anchor": "참고: 경부고속선"
+        }
+      ],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Construction start year and the mixed high-speed/conventional operation in 2004 both match.",
+      "receipts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "quote": "Construction began on the high-speed line from Seoul to Busan in 1992.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4bc6651202d1.txt",
+          "fetched_at": "2026-12-07T12:15:20Z",
+          "detail": null
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "quote": "with trains travelling along the parallel conventional line along the rest of the Seoul–Busan route",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4bc6651202d1.txt",
+          "fetched_at": "2026-12-07T12:15:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 327,
+      "end": 436,
+      "text": "초기 KTX 차량은 프랑스 알스톰의 TGV 기술을 바탕으로 도입됐고, 영업 최고속도는 시속 300㎞였습니다. [참고: KTX-I](https://en.wikipedia.org/wiki/KTX-I)",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX-I",
+          "anchor": "참고: KTX-I"
+        }
+      ],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Based on Alstom's TGV Réseau; 300 km/h was the operating maximum then (today 305 km/h).",
+      "receipts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "quote": "The initial rolling stock was based on Alstom's TGV Réseau, and was partly built in Korea.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4bc6651202d1.txt",
+          "fetched_at": "2026-12-07T12:15:20Z",
+          "detail": null
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "quote": "Planned operating speed was also reduced from 350 km/h (217 mph) to the 300 km/h (186 mph) maximum of high-speed trains on the market.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4bc6651202d1.txt",
+          "fetched_at": "2026-12-07T12:15:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 437,
+      "end": 552,
+      "text": "현대로템이 제작한 KTX-산천은 2010년 3월 2일 영업 운행을 시작했으며, 기본 편성은 10량입니다. [참고: KTX-산천](https://en.wikipedia.org/wiki/KTX-Sancheon)",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX-Sancheon",
+          "anchor": "참고: KTX-산천"
+        }
+      ],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Builder, service start date and 10-car sets all match.",
+      "receipts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX-Sancheon",
+          "quote": "is a South Korean high-speed train built by Hyundai Rotem and operated by Korail",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/26c886425afc.txt",
+          "fetched_at": "2026-12-07T12:15:22Z",
+          "detail": null
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX-Sancheon",
+          "quote": "Commercial KTX-Sancheon service started on March 2, 2010.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/26c886425afc.txt",
+          "fetched_at": "2026-12-07T12:15:22Z",
+          "detail": null
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/KTX-Sancheon",
+          "quote": "10 cars per trainset",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/26c886425afc.txt",
+          "fetched_at": "2026-12-07T12:15:22Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "para": 1,
+      "start": 553,
+      "end": 763,
+      "text": "2010년 11월 1일 동대구∼부산 고속선이 개통됐고, 2015년 4월 2일에는 오송∼광주송정 호남고속선이 영업 운행을 시작했습니다. [참고: 경부고속선](https://en.wikipedia.org/wiki/Gyeongbu_high-speed_railway), [호남고속선](https://en.wikipedia.org/wiki/Honam_high-speed_railway)",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Gyeongbu_high-speed_railway",
+          "anchor": "참고: 경부고속선"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Honam_high-speed_railway",
+          "anchor": "호남고속선"
+        }
+      ],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Both opening dates match (Honam HSR was inaugurated April 1 and opened for revenue service April 2, 2015).",
+      "receipts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Gyeongbu_high-speed_railway",
+          "quote": "On 1 November 2010, the third section started operations. The section ran between a junction west of Daegu and Busan.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/bffa6bfd977b.txt",
+          "fetched_at": "2026-12-07T12:15:20Z",
+          "detail": null
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Honam_high-speed_railway",
+          "quote": "The line has been open to the public since April 2, 2015 for revenue service.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/57211fee930a.txt",
+          "fetched_at": "2026-12-07T12:15:23Z",
+          "detail": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "sentences": 6,
+    "claims": 6,
+    "supported": 5,
+    "unsupported": 1,
+    "contradicted": 0,
+    "not_a_claim": 0,
+    "unchecked": 0,
+    "receipts": 12,
+    "verified": 12,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

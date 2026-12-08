@@ -1,0 +1,5 @@
+AI answer (Korean): the KTX high-speed railway
+6 sentences, 6 claims: 5 ✅, 1 ⚠️, 0 ❌. Receipts: 12/12 verified by script, 0 not on page, 0 could not be fetched.
+
+⚠️ s2 — KTX는 “Korea Train Express”의 약자이며, 개통 당시 서울∼부산 경부선과 용산∼목포 호남선 계통을 운행했습니다. [참고: KTX](https://en.wikipedia.org/wiki/KTX)
+   flags: none · The name and the Honam route to Mokpo are backed, but no fetched page says the Honam service started from Yongsan at opening. Wikipedia also spells the name "Korea Train eXpress".

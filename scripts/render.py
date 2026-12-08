@@ -140,6 +140,22 @@ def _cited_failure_html(check: Dict[str, Any]) -> str:
     )
 
 
+MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((?:[^)]+)\)")
+
+
+VERDICT_WORDS = {
+    "supported": "Backed by a verified receipt",
+    "contradicted": "Contradicted by a verified receipt",
+    "unsupported": "No verified receipt",
+    "unchecked": "Not checked",
+}
+
+
+def _snippet(text: str, limit: int = 72) -> str:
+    text = " ".join(MD_LINK_RE.sub(r"\1", text).split())
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
 def _card_html(sentence: Dict[str, Any]) -> str:
     sentence_id = html.escape(str(sentence.get("id") or ""), quote=True)
     effective = sentence.get("effective", "unchecked")
@@ -148,9 +164,10 @@ def _card_html(sentence: Dict[str, Any]) -> str:
         '<details id="r-{}" class="receipt-card v-{}">'.format(
             sentence_id, html.escape(effective, quote=True)
         ),
-        "<summary>{} {}</summary>".format(
-            marker, html.escape(effective.replace("_", " "))
+        '<summary>{} <span class="sid">{}</span> {}</summary>'.format(
+            marker, sentence_id, html.escape(_snippet(str(sentence.get("text") or "")))
         ),
+        '<p class="verdict-word">{}</p>'.format(html.escape(VERDICT_WORDS.get(effective, effective))),
     ]
     note = sentence.get("note")
     if note:
@@ -243,14 +260,22 @@ a { color: inherit; }
 .document { padding: 1rem 0 3rem; }
 .paragraph { margin: 1.5rem 0; }
 .sentence { text-decoration: none; border-radius: .2rem; padding: .08em .12em; }
-.sentence.v-supported { background: var(--green-bg); text-decoration: underline; text-decoration-color: var(--green); }
-.sentence.v-unsupported, .sentence.v-unchecked { background: var(--amber-bg); text-decoration: underline; text-decoration-color: var(--amber); }
-.sentence.v-contradicted { background: var(--red-bg); text-decoration: underline; text-decoration-color: var(--red); }
+.sentence.v-supported { background: var(--green-bg); }
+.sentence.v-unsupported, .sentence.v-unchecked { background: var(--amber-bg); text-decoration: underline wavy; text-decoration-color: var(--amber); text-underline-offset: .2em; }
+.sentence.v-contradicted { background: var(--red-bg); text-decoration: underline wavy; text-decoration-color: var(--red); text-underline-offset: .2em; }
+.sentence:hover, .sentence:focus-visible { outline: 2px solid var(--line); }
+main, header, footer, blockquote, .attention, summary { overflow-wrap: anywhere; }
+.sid { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; margin-right: .2em; }
+.verdict-word { margin: .6rem 0 0; font-weight: 600; }
+.receipt-card.v-supported .verdict-word { color: var(--green); }
+.receipt-card.v-contradicted .verdict-word { color: var(--red); }
+.receipt-card.v-unsupported .verdict-word, .receipt-card.v-unchecked .verdict-word { color: var(--amber); }
+summary { font-weight: 500; }
 .marker { font-size: .78em; margin-left: .14em; }
 .cards { display: grid; gap: .65rem; margin-top: .8rem; }
 .receipt-card { border: 1px solid var(--line); border-radius: .65rem; background: var(--card); padding: .7rem .85rem; scroll-margin-top: 1rem; }
 .receipt-card[open] { padding-bottom: 1rem; }
-summary { cursor: pointer; font-weight: 650; }
+summary { cursor: pointer; }
 .note, .correction, .flags { margin: .75rem 0; }
 .flags { color: var(--muted); }
 .receipt, .cited-failure { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .9rem; }
@@ -355,6 +380,10 @@ document.addEventListener("click", function (event) {
   target.scrollIntoView({behavior: "smooth", block: "start"});
   history.replaceState(null, "", link.getAttribute("href"));
 });
+(function () {
+  var target = location.hash && document.getElementById(location.hash.slice(1));
+  if (target && target.tagName === "DETAILS") { target.open = true; target.scrollIntoView({block: "start"}); }
+})();
 </script></body></html>""",
         ]
     )

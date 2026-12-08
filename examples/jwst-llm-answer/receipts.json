@@ -1,0 +1,208 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "input.md",
+    "title": "input.md",
+    "chars": 561,
+    "sha256": "45518fd5152004bea93ab8f83a4d55b761d754d4d1c15ecd2a0a57a9f2ea6dc0"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 61,
+      "text": "The James Webb Space Telescope launched on December 25, 2021.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "verdict": "supported",
+      "note": "NASA launch page gives the same date.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/launch/",
+          "quote": "Webb was launched on on December 25, 2021 on board an Ariane 5 rocket",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f5061adff132.txt",
+          "fetched_at": "2026-12-07T12:13:40Z",
+          "detail": null
+        }
+      ],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": []
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 62,
+      "end": 145,
+      "text": "It flew aboard an Ariane 5 rocket from Europe’s Spaceport in Kourou, French Guiana.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "verdict": "supported",
+      "note": "Rocket and launch site both match NASA.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/launch/",
+          "quote": "Webb was launched from Arianespace's ELA-3 launch complex at Europe's Spaceport located near Kourou, French Guiana.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f5061adff132.txt",
+          "fetched_at": "2026-12-07T12:13:40Z",
+          "detail": null
+        }
+      ],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": []
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 146,
+      "end": 227,
+      "text": "Its development, launch, and initial operations cost approximately US$10 billion.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "verdict": "unsupported",
+      "note": "The primary figure is in NASA OIG report IG-22-011 (\"$9.7 billion as of May 2021\"), a PDF the verifier cannot read, so no receipt could be stamped.",
+      "receipts": [
+        {
+          "url": "https://oig.nasa.gov/docs/IG-22-011.pdf",
+          "quote": "carried a price tag of $9.7 billion as of May 2021",
+          "stance": "supports",
+          "status": "fetch_failed",
+          "snapshot": "sources/3d7be38abb98.txt",
+          "fetched_at": "2026-12-07T12:13:41Z",
+          "detail": "unsupported content type: application/pdf"
+        }
+      ],
+      "cited_checks": [],
+      "effective": "unsupported",
+      "flags": []
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 228,
+      "end": 324,
+      "text": "Its primary mirror measures 6.5 meters across and consists of 18 gold-coated beryllium segments.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "verdict": "supported",
+      "note": "Size, segment count, material and gold coating all on NASA's mirror page.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/webbs-mirrors/",
+          "quote": "Webb's primary mirror is 6.5 meters (21 feet 4 inches) across.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/6dfcf8706bf3.txt",
+          "fetched_at": "2026-12-07T12:13:41Z",
+          "detail": null
+        },
+        {
+          "url": "https://science.nasa.gov/mission/webb/webbs-mirrors/",
+          "quote": "Each of the primary mirror's 18 hexagonal-shaped mirror segments",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/6dfcf8706bf3.txt",
+          "fetched_at": "2026-12-07T12:13:41Z",
+          "detail": null
+        },
+        {
+          "url": "https://science.nasa.gov/mission/webb/webbs-mirrors/",
+          "quote": "The mirror segments are made of beryllium",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/6dfcf8706bf3.txt",
+          "fetched_at": "2026-12-07T12:13:41Z",
+          "detail": null
+        },
+        {
+          "url": "https://science.nasa.gov/mission/webb/webbs-mirrors/",
+          "quote": "Each mirror segment has a very thin coating of gold applied.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/6dfcf8706bf3.txt",
+          "fetched_at": "2026-12-07T12:13:41Z",
+          "detail": null
+        }
+      ],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": []
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 325,
+      "end": 430,
+      "text": "Webb follows a halo orbit around the Sun–Earth L2 point, approximately 1.5 million kilometers from Earth.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "verdict": "supported",
+      "note": "Distance and L2 match; NASA's page does not use the words \"halo orbit\" here.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/",
+          "quote": "it orbits the Sun 1.5 million kilometers (1 million miles) away from the Earth at what is called the second Lagrange point or L2",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/e00ef39d6153.txt",
+          "fetched_at": "2026-12-07T12:13:41Z",
+          "detail": null
+        }
+      ],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": []
+    },
+    {
+      "id": "s6",
+      "para": 1,
+      "start": 431,
+      "end": 560,
+      "text": "One early discovery, announced in August 2022, was clear evidence of carbon dioxide in the atmosphere of the exoplanet WASP-39 b.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "verdict": "supported",
+      "note": "NASA release dated Aug 25, 2022 describes the first clear CO2 detection; the planet is WASP-39 b.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/missions/webb/nasas-webb-detects-carbon-dioxide-in-exoplanet-atmosphere/",
+          "quote": "NASA’s James Webb Space Telescope has captured the first clear evidence for carbon dioxide in the atmosphere of a planet outside the solar system.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/a29d9f1ab3e8.txt",
+          "fetched_at": "2026-12-07T12:13:42Z",
+          "detail": null
+        }
+      ],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": []
+    }
+  ],
+  "summary": {
+    "sentences": 6,
+    "claims": 6,
+    "supported": 5,
+    "unsupported": 1,
+    "contradicted": 0,
+    "not_a_claim": 0,
+    "unchecked": 0,
+    "receipts": 9,
+    "verified": 8,
+    "not_found": 0,
+    "fetch_failed": 1
+  }
+}

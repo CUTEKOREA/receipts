@@ -1,0 +1,5 @@
+AI answer (Korean): a short history of Python
+6 sentences, 6 claims: 5 ✅, 1 ⚠️, 0 ❌. Receipts: 9/9 verified by script, 0 not on page, 0 could not be fetched.
+
+⚠️ s1 — 귀도 반 로섬(Guido van Rossum)은 1989년 12월 네덜란드 CWI에서 Python 개발을 시작했습니다. ([Python FAQ](https://docs.python.org/3/faq/general.html#why-was-python-created-in-the-first-
+   flags: cited_quote_missing · The fact holds (CWI, Christmas 1989), but the words in the answer's own quote are not on the FAQ page: the FAQ says "During the 1989 Christmas holidays".

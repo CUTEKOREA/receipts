@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 .receipts/
 .DS_Store
+examples/*/sources/
+evals/e2e/runs/**/sources/

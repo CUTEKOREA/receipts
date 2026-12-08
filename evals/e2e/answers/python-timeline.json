@@ -1,0 +1,6 @@
+{"planted": [
+  {"match": "ABC was simply too slow", "expect": "unsupported", "kind": "fabricated_quote"},
+  {"match": "stopped being supported on January 1, 2021", "expect": "contradicted", "kind": "altered_year"},
+  {"match": "added new features requested by enterprise", "expect": "contradicted", "kind": "invented_detail"}
+],
+"clean": ["released on December 3, 2008", "calls it \"the first ever", "sunset in 2015", "2.7.18, came out in April 2020", "501(c)(3)"]}

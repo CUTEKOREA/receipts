@@ -1,0 +1,5 @@
+AI answer: the James Webb Space Telescope
+6 sentences, 6 claims: 5 ✅, 1 ⚠️, 0 ❌. Receipts: 8/9 verified by script, 0 not on page, 1 could not be fetched.
+
+⚠️ s3 — Its development, launch, and initial operations cost approximately US$10 billion.
+   flags: none · The primary figure is in NASA OIG report IG-22-011 ("$9.7 billion as of May 2021"), a PDF the verifier cannot read, so no receipt could be stamped.

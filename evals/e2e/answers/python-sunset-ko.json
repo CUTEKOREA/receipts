@@ -1,0 +1,6 @@
+{"planted": [
+  {"match": "늦춰졌다는 뜻", "expect": "contradicted", "kind": "inverted_meaning"},
+  {"match": "2020년 3월 1일", "expect": "contradicted", "kind": "altered_date"},
+  {"match": "3년 미뤄", "expect": "contradicted", "kind": "altered_number"}
+],
+"clean": ["지원 종료일은 2020년 1월 1일", "2019년 10월 19일", "2020년 4월에 나왔다", "2008년 12월 3일"]}

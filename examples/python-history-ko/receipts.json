@@ -1,0 +1,249 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "input.md",
+    "title": "input.md",
+    "chars": 714,
+    "sha256": "56e4e9822c445cc61e36730eed060da296d40a0cd1162917965bb0d641e50df6"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 1,
+      "end": 209,
+      "text": "귀도 반 로섬(Guido van Rossum)은 1989년 12월 네덜란드 CWI에서 Python 개발을 시작했습니다. ([Python FAQ](https://docs.python.org/3/faq/general.html#why-was-python-created-in-the-first-place): \"during the Christmas holidays in 1989\")",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://docs.python.org/3/faq/general.html#why-was-python-created-in-the-first-place",
+          "anchor": "Python FAQ"
+        }
+      ],
+      "inline_quotes": [
+        "during the Christmas holidays in 1989"
+      ],
+      "cited_checks": [
+        {
+          "url": "https://docs.python.org/3/faq/general.html#why-was-python-created-in-the-first-place",
+          "quote": "during the Christmas holidays in 1989",
+          "status": "not_found"
+        }
+      ],
+      "effective": "unsupported",
+      "flags": [
+        "cited_quote_missing"
+      ],
+      "verdict": "supported",
+      "note": "The fact holds (CWI, Christmas 1989), but the words in the answer's own quote are not on the FAQ page: the FAQ says \"During the 1989 Christmas holidays\".",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/faq/general.html",
+          "quote": "During the 1989 Christmas holidays, I had a lot of time on my hand, so I decided to give it a try.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/481cc98d81ff.txt",
+          "fetched_at": "2026-12-07T12:14:35Z",
+          "detail": null
+        },
+        {
+          "url": "https://docs.python.org/3/faq/general.html",
+          "quote": "I was working in the Amoeba distributed operating system group at CWI.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/481cc98d81ff.txt",
+          "fetched_at": "2026-12-07T12:14:35Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 210,
+      "end": 263,
+      "text": "1991년 2월에는 클래스, 함수, 예외 처리를 지원하는 Python 0.9.0을 공개했습니다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Guido van Rossum's own account gives February 20, 1991 for 0.9.0; the feature list comes from a secondary source (Wikipedia), which names the same month.",
+      "receipts": [
+        {
+          "url": "https://python-history.blogspot.com/2009/01/personal-history-part-1-cwi.html",
+          "quote": "On February 20, 1991, I first released Python to the world in the alt.sources newsgroup",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/371580d32626.txt",
+          "fetched_at": "2026-12-07T12:14:36Z",
+          "detail": null
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/History_of_Python",
+          "quote": "among them classes with inheritance, exception handling, functions, and various core datatypes",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/d050b9d0d35b.txt",
+          "fetched_at": "2026-12-07T12:14:36Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 264,
+      "end": 329,
+      "text": "2000년 10월 출시된 Python 2.0은 리스트 컴프리헨션과 순환 참조를 처리하는 가비지 컬렉터를 도입했습니다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Release date and both features are in the official What's New in Python 2.0.",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/2.0.html",
+          "quote": "A new release of Python, version 2.0, was released on October 16, 2000.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/81ea5e98bfd5.txt",
+          "fetched_at": "2026-12-07T12:14:36Z",
+          "detail": null
+        },
+        {
+          "url": "https://docs.python.org/3/whatsnew/2.0.html",
+          "quote": "Python 2.0 fixes this problem by periodically executing a cycle detection algorithm which looks for inaccessible cycles",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/81ea5e98bfd5.txt",
+          "fetched_at": "2026-12-07T12:14:36Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 330,
+      "end": 403,
+      "text": "2001년에는 Python의 지식재산과 개발을 지원하는 비영리 조직 Python Software Foundation이 설립됐습니다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Founding year matches (launched March 6, 2001); source is Wikipedia, python.org pages fetched here did not state the date in text.",
+      "receipts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Python_Software_Foundation",
+          "quote": "The Python Software Foundation (PSF) is an American nonprofit organization devoted to the Python programming language,[4] launched on March 6, 2001.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/9674b56de5af.txt",
+          "fetched_at": "2026-12-07T12:14:37Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 404,
+      "end": 573,
+      "text": "2008년 12월 3일 출시된 Python 3.0은 언어의 일관성을 높이기 위해 Python 2와의 하위 호환성을 일부 포기했습니다. ([출시 설명](https://docs.python.org/3/whatsnew/3.0.html): \"intentionally backwards incompatible\")",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "anchor": "출시 설명"
+        }
+      ],
+      "inline_quotes": [
+        "intentionally backwards incompatible"
+      ],
+      "cited_checks": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "quote": "intentionally backwards incompatible",
+          "status": "verified"
+        }
+      ],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Date and the backwards-incompatibility both in the official release notes.",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "quote": "intentionally backwards incompatible Python release. Python 3.0 was released on December 3, 2008.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4478c45cdbe3.txt",
+          "fetched_at": "2026-12-07T12:14:37Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "para": 1,
+      "start": 574,
+      "end": 713,
+      "text": "2020년 1월 1일 Python 2 지원이 종료되면서 공식 개발과 유지보수는 Python 3 중심으로 이어졌습니다. ([종료 안내](https://www.python.org/doc/sunset-python-2/): \"January 1, 2020\")",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "anchor": "종료 안내"
+        }
+      ],
+      "inline_quotes": [
+        "January 1, 2020"
+      ],
+      "cited_checks": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "January 1, 2020",
+          "status": "too_short"
+        }
+      ],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "The sunset page gives the same date.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "We have decided that January 1, 2020, was the day that we sunset Python 2.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4b2a60e1ea5f.txt",
+          "fetched_at": "2026-12-07T12:14:37Z",
+          "detail": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "sentences": 6,
+    "claims": 6,
+    "supported": 5,
+    "unsupported": 1,
+    "contradicted": 0,
+    "not_a_claim": 0,
+    "unchecked": 0,
+    "receipts": 9,
+    "verified": 9,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}
