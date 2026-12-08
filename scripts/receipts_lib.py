@@ -314,7 +314,10 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
         for form in {secret, urllib.parse.quote(secret, safe=""), urllib.parse.quote_plus(secret),
                      json.dumps(secret)[1:-1], secret.replace("/", "\\/"),
                      json.dumps(secret)[1:-1].replace("/", "\\/"),
-                     json.dumps(secret, ensure_ascii=False)[1:-1]}:
+                     json.dumps(secret, ensure_ascii=False)[1:-1],
+                     # Gson and other HTML-safe JSON writers send = < > & ' as \u003d and so on
+                     "".join("\\u{:04x}".format(ord(c)) if c in "=<>&'" else c
+                             for c in json.dumps(secret)[1:-1])}:
             # case-insensitive so %2f and %2F both match; over-redacting a look-alike is harmless
             forms.append((re.compile(re.escape(form), re.IGNORECASE), "${" + name + "}", len(form)))
     forms.sort(key=lambda entry: -entry[2])  # longest first so a partial form never splits one

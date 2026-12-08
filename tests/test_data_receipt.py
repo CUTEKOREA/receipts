@@ -165,3 +165,18 @@ class DataReview6Tests(unittest.TestCase):
             result = fetch_url("https://api.example.test/q?key=${REVIEW_KEY}")
         self.assertNotIn('k\\"\\/x', result.text)
         self.assertIn("${REVIEW_KEY}", result.text)
+
+
+class DataReview7Tests(unittest.TestCase):
+    def test_exponent_precision_and_gson_escaped_key(self):
+        self.assertEqual(check('{"v":-0.5}', {"path": ["v"], "value": "1e-20"})[0], "not_found")
+        self.assertEqual(check('{"v":1.2e-20}', {"path": ["v"], "value": "1e-20"})[0], "verified")
+        secret = "SYNTHETIC/A+B="
+
+        def urlopen(request, timeout):
+            return _fake_response(b'{"k":"SYNTHETIC/A+B\\u003d"}', "application/json", request.full_url)
+
+        with mock.patch.dict(os.environ, {"REVIEW_KEY": secret}), \
+                mock.patch("urllib.request.urlopen", side_effect=urlopen):
+            result = fetch_url("https://api.example.test/q?key=${REVIEW_KEY}")
+        self.assertNotIn("SYNTHETIC", result.text)

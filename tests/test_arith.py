@@ -96,3 +96,13 @@ class ArithReview6Tests(unittest.TestCase):
         n = 10 ** 60
         text = "{} {} 0".format(n, n + 1)
         self.assertEqual(check({"expr": "{}+1-{}".format(n + 1, n), "stated": "0"}, text, numbers_in(text))["status"], "mismatch")
+
+
+class ArithReview7Tests(unittest.TestCase):
+    def test_number_before_comma_and_exponent_literals(self):
+        text = "The total is 3.2, from adding 2 and 1."
+        self.assertEqual(check({"expr": "2+1", "stated": "3.2"}, text, numbers_in(text))["status"], "mismatch")
+        self.assertEqual(check({"expr": "2+1", "stated": "3"}, text, numbers_in(text))["status"], "invalid")
+        text = "The total is 3, from adding 2 and 1."
+        self.assertEqual(check({"expr": "2+1", "stated": "3"}, text, numbers_in(text))["status"], "consistent")
+        self.assertEqual(check({"expr": "1e100+1-1e100", "stated": "0"}, "0 and 1", numbers_in("0 1"))["status"], "invalid")

@@ -17,7 +17,7 @@ FREE_CONSTANTS = {Decimal(1), Decimal(100), Decimal(1000), Decimal(1000000), Dec
 MAX_EXPR_CHARS = 400
 
 
-SIGNED_RE = re.compile(r"(?<![\d.,])[-\u2212]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\d,])")
+SIGNED_RE = re.compile(r"(?<![\d.,])[-\u2212]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?!\d|,\d)")
 
 
 def signed_numbers_in(text: str) -> Set[Decimal]:
@@ -47,7 +47,10 @@ def _evaluate(node: ast.AST, operands: list, source: str = "") -> Decimal:
         return _evaluate(node.body, operands, source)
     if isinstance(node, ast.Constant) and type(node.value) in (int, float):
         # The literal as written: float() would turn 9007199254740993.0 into ...992.
-        value = Decimal(ast.get_source_segment(source, node) or str(node.value))
+        literal = ast.get_source_segment(source, node) or str(node.value)
+        if "e" in literal.lower():
+            raise ValueError("write numbers out in full, not as {}".format(literal))
+        value = Decimal(literal)
         operands.append(value)
         return value
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
@@ -85,9 +88,9 @@ def evaluate(expr: str) -> Tuple[Decimal, list]:
 
 
 def tolerance(stated: str) -> Decimal:
-    """Half a unit in the last written place: "94.5" -> 0.05, "95" -> 0.5."""
-    digits = stated.split(".", 1)[1] if "." in stated else ""
-    return Decimal(5) / (Decimal(10) ** (len(digits) + 1))
+    """Half a unit in the last written place: "94.5" -> 0.05, "95" -> 0.5, "1e-20" -> 5e-21."""
+    exponent = Decimal(stated.replace(",", "").strip()).as_tuple().exponent
+    return Decimal(5).scaleb(exponent - 1)
 
 
 def check(entry: Dict, sentence_text: str, document_numbers: Iterable[Decimal]) -> Dict:
