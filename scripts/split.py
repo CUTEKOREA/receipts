@@ -355,12 +355,49 @@ def split_document(text: str, path: str) -> Dict[str, object]:
     }
 
 
+CARRIED_FIELDS = ("verdict", "note", "correction", "checks")
+RECEIPT_FIELDS = ("url", "quote", "data", "stance")
+
+
+def carry_over(document: Dict[str, object], previous: Dict[str, object]) -> int:
+    """Copy the agent's work from an earlier run onto sentences whose text is unchanged.
+
+    Receipts keep only what the agent wrote (url, quote or data, stance): verify.py fetches and
+    checks every one again, so nothing carried is trusted without a fresh check. Returns the count.
+    """
+    pool: Dict[str, List[Dict[str, object]]] = {}
+    for old in previous.get("sentences", []):
+        if isinstance(old, dict) and isinstance(old.get("text"), str) and old.get("verdict"):
+            pool.setdefault(old["text"], []).append(old)
+    carried = 0
+    for sentence in document["sentences"]:
+        matches = pool.get(sentence["text"])
+        if not matches:
+            continue
+        old = matches.pop(0)
+        for field in CARRIED_FIELDS:
+            if field in old:
+                sentence[field] = old[field]
+        sentence["receipts"] = [
+            {key: receipt[key] for key in RECEIPT_FIELDS if key in receipt}
+            for receipt in old.get("receipts", []) if isinstance(receipt, dict)
+        ]
+        sentence["carried_from"] = old.get("id")
+        carried += 1
+    return carried
+
+
 def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Split Markdown or text into a receipts/1 JSON skeleton."
     )
     parser.add_argument("input", help="Markdown or plain-text input file")
     parser.add_argument("-o", "--output", help="output JSON path (default: stdout)")
+    parser.add_argument(
+        "--previous",
+        help="receipts.json from an earlier run: unchanged sentences keep their verdict, note, "
+        "correction, checks and receipts (marked carried_from)",
+    )
     return parser.parse_args(argv)
 
 
@@ -370,6 +407,19 @@ def main(argv: Sequence[str] = None) -> int:
         with open(args.input, "r", encoding="utf-8", newline="") as handle:
             text = handle.read()
         document = split_document(text, args.input)
+        if args.previous:
+            with open(args.previous, "r", encoding="utf-8") as handle:
+                previous = json.load(handle)
+            if not isinstance(previous, dict) or not isinstance(previous.get("sentences"), list):
+                raise ValueError("{} is not a receipts/1 document".format(args.previous))
+            carried = carry_over(document, previous)
+            print(
+                "split.py: carried {} of {} sentences from {}; {} need checking".format(
+                    carried, len(document["sentences"]), args.previous,
+                    len(document["sentences"]) - carried,
+                ),
+                file=sys.stderr,
+            )
         payload = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
         if args.output:
             with open(args.output, "w", encoding="utf-8", newline="\n") as handle:
@@ -377,7 +427,7 @@ def main(argv: Sequence[str] = None) -> int:
         else:
             sys.stdout.write(payload)
         return 0
-    except (OSError, UnicodeError) as error:
+    except (OSError, UnicodeError, ValueError) as error:
         print("split.py: {}".format(error), file=sys.stderr)
         return 2
 

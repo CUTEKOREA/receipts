@@ -33,6 +33,18 @@ the links the text already cites (`cited`) and the quoted spans inside it (`inli
 Markdown headings are left out; each list item starts a new sentence, and each table row is one entry.
 Text pasted into the chat: save it to `receipts-out/input.md` first, unchanged.
 
+**Re-checking an edited draft.** Keep the last result and split the new draft against it:
+
+```bash
+mv receipts-out/receipts.json receipts-out/previous.json
+python3 "$SKILL/scripts/split.py" draft.md -o receipts-out/receipts.json --previous receipts-out/previous.json
+```
+
+Sentences whose text did not change keep your verdict, note, correction, checks and receipts and are
+marked `carried_from`; work only on the others. `verify.py` still re-fetches and re-checks every
+receipt, so a source that changed since is caught. Read a carried sentence again only if an edit
+around it changed what it means (a pronoun, a "this", a table header).
+
 ## Step 2 — Check the text's own citations first (script)
 
 ```bash

@@ -204,3 +204,20 @@ print("This code. is ignored.")
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CarryOverTests(unittest.TestCase):
+    def test_unchanged_sentences_keep_work_changed_ones_do_not(self):
+        from split import carry_over, split_document
+        old = split_document("Alpha rose 5%. Beta fell. Beta fell.", "a.md")
+        for sentence in old["sentences"]:
+            sentence.update(verdict="supported", note="n-" + sentence["id"], receipts=[
+                {"url": "https://x.test/", "quote": "q" * 30, "stance": "supports",
+                 "status": "verified", "snapshot": "sources/x.txt"}])
+        new = split_document("Alpha rose 6%. Beta fell. Beta fell. Gamma.", "a.md")
+        self.assertEqual(carry_over(new, old), 2)
+        first, beta1, beta2, gamma = new["sentences"]
+        self.assertNotIn("verdict", first)
+        self.assertEqual((beta1["carried_from"], beta2["carried_from"]), ("s2", "s3"))
+        self.assertEqual(beta1["receipts"], [{"url": "https://x.test/", "quote": "q" * 30, "stance": "supports"}])
+        self.assertNotIn("carried_from", gamma)
