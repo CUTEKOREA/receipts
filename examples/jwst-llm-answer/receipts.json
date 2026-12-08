@@ -26,7 +26,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/f5061adff132.txt",
-          "fetched_at": "2026-12-07T12:13:40Z",
+          "fetched_at": "2026-12-07T13:27:35Z",
           "detail": null
         }
       ],
@@ -52,7 +52,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/f5061adff132.txt",
-          "fetched_at": "2026-12-07T12:13:40Z",
+          "fetched_at": "2026-12-07T13:27:35Z",
           "detail": null
         }
       ],
@@ -76,10 +76,10 @@
           "url": "https://oig.nasa.gov/docs/IG-22-011.pdf",
           "quote": "carried a price tag of $9.7 billion as of May 2021",
           "stance": "supports",
-          "status": "fetch_failed",
+          "status": "verified",
           "snapshot": "sources/3d7be38abb98.txt",
-          "fetched_at": "2026-12-07T12:13:41Z",
-          "detail": "unsupported content type: application/pdf"
+          "fetched_at": "2026-12-07T13:27:36Z",
+          "detail": null
         }
       ],
       "cited_checks": [],
@@ -104,7 +104,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/6dfcf8706bf3.txt",
-          "fetched_at": "2026-12-07T12:13:41Z",
+          "fetched_at": "2026-12-07T13:27:37Z",
           "detail": null
         },
         {
@@ -113,7 +113,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/6dfcf8706bf3.txt",
-          "fetched_at": "2026-12-07T12:13:41Z",
+          "fetched_at": "2026-12-07T13:27:37Z",
           "detail": null
         },
         {
@@ -122,7 +122,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/6dfcf8706bf3.txt",
-          "fetched_at": "2026-12-07T12:13:41Z",
+          "fetched_at": "2026-12-07T13:27:37Z",
           "detail": null
         },
         {
@@ -131,7 +131,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/6dfcf8706bf3.txt",
-          "fetched_at": "2026-12-07T12:13:41Z",
+          "fetched_at": "2026-12-07T13:27:37Z",
           "detail": null
         }
       ],
@@ -157,7 +157,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/e00ef39d6153.txt",
-          "fetched_at": "2026-12-07T12:13:41Z",
+          "fetched_at": "2026-12-07T13:27:37Z",
           "detail": null
         }
       ],
@@ -183,7 +183,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/a29d9f1ab3e8.txt",
-          "fetched_at": "2026-12-07T12:13:42Z",
+          "fetched_at": "2026-12-07T13:27:37Z",
           "detail": null
         }
       ],
@@ -201,8 +201,9 @@
     "not_a_claim": 0,
     "unchecked": 0,
     "receipts": 9,
-    "verified": 8,
+    "verified": 9,
     "not_found": 0,
-    "fetch_failed": 1
-  }
+    "fetch_failed": 0
+  },
+  "verified_with": "live-fetch"
 }
