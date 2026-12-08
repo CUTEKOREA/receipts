@@ -74,6 +74,8 @@ The script also checks quotations already in the input. A quotation absent from 
 
 **Arithmetic.** When a sentence says "these four are 94.5% of the total" and the numbers listed before it add up to 95.7%, the script recomputes it and the sentence gets ❌ `math_mismatch`, no source needed.
 
+**SSRF guard.** Receipt URLs come from the text being checked, so the fetcher refuses internal addresses (loopback, private networks, cloud metadata) on the first request and on every redirect, and records why as `fetch_failed`.
+
 **Part-claims.** A sentence with several facts can list its phrases as `claims`, each tied to the receipts behind it. The sentence verdict follows the same rules as before (half backed stays ⚠️), but the page marks it "Partly backed" and colours each phrase by its own verdict, so a backed part no longer looks as bare as the unbacked one.
 
 ## Verdicts
@@ -152,6 +154,7 @@ Comparison recorded on **2026-12-07**; star counts are from the GitHub API on th
 - A login, paywall or bot-check page served with HTTP 200 is recognised only when it is short (under 400 visible characters) and names a block phrase ("captcha", "sign in to continue", …). Then a missing quote is `fetch_failed` with `detail` `blocked: …` and the sentence is ⚠️ `unverifiable_receipt`, not `fake_receipt`. A longer wall (a paywall with full navigation and teaser text) is still read as the page, and a real quote behind it comes back `not_found` and `fake_receipt`. Quote a copy the script can read.
 - Page encodings are detected the way browsers do it (WHATWG: byte order mark, then HTTP charset, then `<meta>` in the first 1024 bytes, then UTF-8). Details and the exact rules are in [docs/schema.md](docs/schema.md#how-verifypy-reads-a-fetched-page).
 - `fetch.py` prints a `WARNING:` for short pages that look like a bot check or login wall and for JSON with no results. It is a heuristic: it can miss a block page and can flag a short real page.
+- The SSRF guard refuses loopback, private, link-local (cloud metadata such as 169.254.169.254) and reserved addresses on every connection and redirect, and connects to the address it checked, so DNS rebinding between check and connect does not get through. It checks an HTTP proxy's address instead of the target's, and does not decode NAT64/6to4 addresses. `RECEIPTS_ALLOW_PRIVATE_HOSTS=1` turns it off (for intranet sources you mean to check).
 - Verification applies to the page fetched on the day of the run. Pages can change.
 
 ## License

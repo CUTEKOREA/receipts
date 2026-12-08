@@ -4,6 +4,7 @@
 import hashlib
 import http.client
 import io
+import ipaddress
 import logging
 import json
 import os
@@ -364,13 +365,109 @@ def archive_url(url: str, timeout: int = 90) -> Tuple[Optional[str], Optional[st
     return None, "archive.org gave no copy address"
 
 
+# SSRF guard. Receipt URLs come from text the agent read, so a hostile draft could point verify.py at
+# cloud metadata (169.254.169.254) or an intranet admin page. Every connection, the first and each
+# redirect hop, resolves the host once, refuses non-public addresses, and connects to the vetted IP, so
+# a second DNS answer cannot swap in an internal one between check and connect.
+# shortcut: behind an HTTP(S) proxy the check sees the proxy's address, not the target's, and a proxy on
+# localhost is refused; set RECEIPTS_ALLOW_PRIVATE_HOSTS=1 there (it turns the guard off), or fetch
+# without the proxy. Upgrade by resolving the target too if proxies matter.
+# shortcut: NAT64 (64:ff9b::/96) and 6to4 addresses are not decoded to the IPv4 behind them; a network
+# that routes those to internal hosts needs that check added.
+ALLOW_PRIVATE_ENV = "RECEIPTS_ALLOW_PRIVATE_HOSTS"
+
+
+def blocked_address(address: str) -> Optional[str]:
+    """Why an IP address must not be fetched (loopback, private, link-local, reserved), or None."""
+    try:
+        ip = ipaddress.ip_address(address.split("%", 1)[0])
+    except ValueError:
+        return "not an IP address"
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    for name, test in (("loopback", ip.is_loopback), ("link-local", ip.is_link_local),
+                       ("unspecified", ip.is_unspecified), ("multicast", ip.is_multicast),
+                       ("reserved", ip.is_reserved), ("private network", ip.is_private)):
+        if test:
+            return name
+    return None if ip.is_global else "not a public address"
+
+
+def _guard_off() -> bool:
+    return os.environ.get(ALLOW_PRIVATE_ENV) == "1"
+
+
+def _guarded_connection(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None, *args, **kwargs):
+    host, port = address[0], address[1]
+    if _guard_off():
+        return socket.create_connection(address, timeout, source_address, *args, **kwargs)
+    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    for info in infos:
+        reason = blocked_address(info[4][0])
+        if reason:
+            raise OSError("blocked: {} resolves to {} ({})".format(host, info[4][0], reason))
+    error: Optional[OSError] = None
+    for info in infos:
+        try:
+            return socket.create_connection((info[4][0], port), timeout, source_address, *args, **kwargs)
+        except OSError as failure:
+            error = failure
+    raise error or OSError("no address for {}".format(host))
+
+
+class _GuardedHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._create_connection = _guarded_connection
+
+
+class _GuardedHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._create_connection = _guarded_connection  # TLS still checks the certificate against the host name
+
+
+class _GuardedHTTPHandler(urllib.request.HTTPHandler):
+    def do_open(self, http_class: Any, req: Any, **kwargs: Any) -> Any:
+        return super().do_open(_GuardedHTTPConnection, req, **kwargs)
+
+
+class _GuardedHTTPSHandler(urllib.request.HTTPSHandler):
+    def do_open(self, http_class: Any, req: Any, **kwargs: Any) -> Any:
+        return super().do_open(_GuardedHTTPSConnection, req, **kwargs)
+
+
+class _GuardedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        # urllib would follow a redirect to ftp://, which the guarded HTTP connections never see.
+        parts = urllib.parse.urlsplit(newurl)
+        if parts.scheme.lower() not in {"http", "https"}:
+            raise urllib.error.URLError("blocked: redirect to unsupported scheme {}".format(parts.scheme or "?"))
+        reason = None if _guard_off() else _literal_block(parts.hostname)
+        if reason:
+            raise urllib.error.URLError("blocked: redirect to {} ({})".format(parts.hostname, reason))
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _literal_block(host: Optional[str]) -> Optional[str]:
+    """Reason for a host written as an IP literal; host names are checked when connecting."""
+    try:
+        ipaddress.ip_address((host or "").split("%", 1)[0])
+    except ValueError:
+        return None
+    return blocked_address(host or "")
+
+
+_OPENER = urllib.request.build_opener(_GuardedHTTPHandler, _GuardedHTTPSHandler, _GuardedRedirectHandler)
+
+
 def _fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
     """Fetch one URL without raising for ordinary network/content failures."""
     if urllib.parse.urlsplit(url).scheme.lower() not in {"http", "https"}:
         return _failure(url, "unsupported URL scheme")
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _OPENER.open(request, timeout=timeout) as response:
             final_url = response.geturl()
             # WHATWG MIME parsing (first Content-Type header). Missing or unparseable is read as
             # text/plain, as before; charset parameters only count under the exact name "charset".

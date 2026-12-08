@@ -77,14 +77,14 @@ class EnvKeyTests(unittest.TestCase):
             return _fake_response(b'{"echo": "k-SECRET-1"}', "application/json", request.full_url)
 
         with mock.patch.dict(os.environ, {"DEMO_KEY": "k-SECRET-1"}), \
-                mock.patch("urllib.request.urlopen", side_effect=urlopen):
+                mock.patch("receipts_lib._OPENER.open", side_effect=urlopen):
             result = fetch_url("https://api.example.test/q?key=${DEMO_KEY}")
         self.assertEqual(seen["url"], "https://api.example.test/q?key=k-SECRET-1")
         self.assertEqual(result.url, "https://api.example.test/q?key=${DEMO_KEY}")
         self.assertNotIn("k-SECRET-1", result.final_url + result.text + json.dumps(result.metadata()))
 
     def test_missing_environment_variable_fails_without_fetching(self):
-        with mock.patch.dict(os.environ, {}, clear=True), mock.patch("urllib.request.urlopen") as urlopen:
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch("receipts_lib._OPENER.open") as urlopen:
             result = fetch_url("https://api.example.test/q?key=${NOPE_KEY}")
         urlopen.assert_not_called()
         self.assertEqual(result.detail, "environment variable NOPE_KEY is not set")
@@ -95,7 +95,7 @@ class VerifyIntegrationTests(unittest.TestCase):
         document = {"schema": "receipts/1", "sentences": [
             {"id": "s1", "text": "UK sold $40.1M.", "verdict": "supported", "receipts": receipts}]}
         with tempfile.TemporaryDirectory() as temporary, \
-                mock.patch("urllib.request.urlopen",
+                mock.patch("receipts_lib._OPENER.open",
                            return_value=_fake_response(COMTRADE.encode(), "application/json", "https://x.test/")):
             return verify_document(document, os.path.join(temporary, "s"), os.path.join(temporary, "r.json"))
 
@@ -138,7 +138,7 @@ class DataReviewRegressionTests(unittest.TestCase):
                                   "https://api.example.test/final?key=canary%2fa%2bb%3d42".replace("a%2bb", "A%2bB"))
 
         with mock.patch.dict(os.environ, {"REVIEW_KEY": secret}), \
-                mock.patch("urllib.request.urlopen", side_effect=urlopen):
+                mock.patch("receipts_lib._OPENER.open", side_effect=urlopen):
             result = fetch_url("https://api.example.test/q?key=${REVIEW_KEY}")
         import urllib.parse
         self.assertEqual(urllib.parse.parse_qs(urllib.parse.urlsplit(seen["url"]).query)["key"][0], secret)
@@ -161,7 +161,7 @@ class DataReview6Tests(unittest.TestCase):
             return _fake_response(body, "application/x-" + secret.replace('"', ""), request.full_url)
 
         with mock.patch.dict(os.environ, {"REVIEW_KEY": secret}), \
-                mock.patch("urllib.request.urlopen", side_effect=urlopen):
+                mock.patch("receipts_lib._OPENER.open", side_effect=urlopen):
             result = fetch_url("https://api.example.test/q?key=${REVIEW_KEY}")
         self.assertNotIn('k\\"\\/x', result.text)
         self.assertIn("${REVIEW_KEY}", result.text)
@@ -177,6 +177,6 @@ class DataReview7Tests(unittest.TestCase):
             return _fake_response(b'{"k":"SYNTHETIC/A+B\\u003d"}', "application/json", request.full_url)
 
         with mock.patch.dict(os.environ, {"REVIEW_KEY": secret}), \
-                mock.patch("urllib.request.urlopen", side_effect=urlopen):
+                mock.patch("receipts_lib._OPENER.open", side_effect=urlopen):
             result = fetch_url("https://api.example.test/q?key=${REVIEW_KEY}")
         self.assertNotIn("SYNTHETIC", result.text)

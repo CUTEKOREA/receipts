@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock as mock
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +45,7 @@ def fetch_bytes(body, content_type):
     response = Response(body)
     response.headers = email.message.Message()
     response.headers["Content-Type"] = content_type
-    with mock.patch("urllib.request.urlopen", return_value=response):
+    with mock.patch("receipts_lib._OPENER.open", return_value=response):
         return fetch_url("https://example.test/")
 
 
@@ -79,6 +80,9 @@ class FixtureHandler(http.server.SimpleHTTPRequestHandler):
 class FetchTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # The fixture server is on loopback, which the SSRF guard refuses; SSRFGuardTests test the guard.
+        cls.allow = mock.patch.dict(os.environ, {"RECEIPTS_ALLOW_PRIVATE_HOSTS": "1"})
+        cls.allow.start()
         cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
@@ -86,6 +90,7 @@ class FetchTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        cls.allow.stop()
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=2)
@@ -205,7 +210,7 @@ class FetchTests(unittest.TestCase):
             def __exit__(self, *a): return False
         response = Response(body)
         response.headers["Content-Type"] = "text/plain; charset=iso-8859-3"
-        with mock.patch("urllib.request.urlopen", return_value=response):
+        with mock.patch("receipts_lib._OPENER.open", return_value=response):
             result = fetch_url("https://example.test/")
         self.assertEqual(match_quote("The café serves delicious coffee every morning.", result.text), "not_found")
 
@@ -345,6 +350,112 @@ class FetchTests(unittest.TestCase):
     def test_octet_stream_without_pdf_magic_is_rejected(self):
         result = fetch_bytes(b"binary blob that is not a pdf", "application/octet-stream")
         self.assertIn("unsupported content type", result.detail)
+
+
+
+
+class RedirectHandler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+    def do_GET(self):
+        targets = {"/to-metadata": "http://169.254.169.254/latest/meta-data/",
+                   "/to-internal": "http://internal.test/admin", "/to-ftp": "ftp://example.test/x"}
+        self.send_response(302)
+        self.send_header("Location", targets.get(self.path, "/"))
+        self.end_headers()
+
+
+class SSRFGuardTests(unittest.TestCase):
+    """No network: names resolve through a patched getaddrinfo; only a loopback server is used."""
+
+    def setUp(self):
+        patcher = mock.patch.dict(os.environ)
+        patcher.start()
+        os.environ.pop("RECEIPTS_ALLOW_PRIVATE_HOSTS", None)
+        self.addCleanup(patcher.stop)
+
+    def test_blocked_address_table(self):
+        from receipts_lib import blocked_address
+        cases = {"127.0.0.1": "loopback", "::1": "loopback", "10.1.2.3": "private network",
+                 "192.168.0.1": "private network", "172.16.5.5": "private network",
+                 "169.254.169.254": "link-local", "fe80::1": "link-local",
+                 "::ffff:127.0.0.1": "loopback", "::ffff:169.254.169.254": "link-local",
+                 "0.0.0.0": "unspecified", "240.0.0.1": "reserved", "100.64.0.1": "not a public address",
+                 "8.8.8.8": None, "2001:4860:4860::8888": None}
+        for address, reason in cases.items():
+            with self.subTest(address=address):
+                self.assertEqual(blocked_address(address), reason)
+
+    def test_metadata_host_blocked_before_connecting(self):
+        answer = [(2, 1, 6, "", ("169.254.169.254", 80))]
+        with mock.patch("socket.getaddrinfo", return_value=answer), \
+                mock.patch("socket.create_connection") as connect:
+            result = fetch_url("http://metadata.test/latest/meta-data/")
+        connect.assert_not_called()
+        self.assertEqual(result.status, "fetch_failed")
+        self.assertIn("blocked: metadata.test resolves to 169.254.169.254 (link-local)", result.detail)
+
+    def test_any_private_answer_blocks(self):
+        answer = [(2, 1, 6, "", ("93.184.216.34", 443)), (2, 1, 6, "", ("10.0.0.7", 443))]
+        with mock.patch("socket.getaddrinfo", return_value=answer), \
+                mock.patch("socket.create_connection") as connect:
+            result = fetch_url("https://mixed.test/")
+        connect.assert_not_called()
+        self.assertIn("private network", result.detail)
+
+    def test_public_host_connects_to_the_vetted_address(self):
+        answer = [(2, 1, 6, "", ("93.184.216.34", 80))]
+        with mock.patch("socket.getaddrinfo", return_value=answer), \
+                mock.patch("socket.create_connection", side_effect=OSError("stop here")) as connect:
+            result = fetch_url("http://public.test/")
+        self.assertEqual(connect.call_args[0][0], ("93.184.216.34", 80))
+        self.assertEqual(result.status, "fetch_failed")
+        self.assertIn("stop here", result.detail)
+
+    def test_loopback_server_blocked_and_allowed_by_env(self):
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = "http://localhost:{}/page.html".format(server.server_port)
+        result = fetch_url(url)
+        self.assertEqual(result.status, "fetch_failed")
+        self.assertIn("loopback", result.detail)
+        with mock.patch.dict(os.environ, {"RECEIPTS_ALLOW_PRIVATE_HOSTS": "1"}):
+            self.assertTrue(fetch_url(url).ok)
+
+    def test_each_redirect_hop_is_checked(self):
+        import receipts_lib
+        import socket as socket_module
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), RedirectHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        real_getaddrinfo = socket_module.getaddrinfo
+
+        def resolve(host, port, *args, **kwargs):
+            if host == "internal.test":
+                return [(2, 1, 6, "", ("10.0.0.5", port))]
+            return real_getaddrinfo(host, port, *args, **kwargs)
+
+        real_blocked = receipts_lib.blocked_address
+        # Let the first hop reach the loopback test server; every later hop gets the real rule.
+        allow_loopback = lambda address: None if address == "127.0.0.1" else real_blocked(address)
+        base = "http://127.0.0.1:{}".format(server.server_port)
+        with mock.patch("socket.getaddrinfo", side_effect=resolve), \
+                mock.patch.object(receipts_lib, "blocked_address", side_effect=allow_loopback):
+            metadata = fetch_url(base + "/to-metadata")
+            internal = fetch_url(base + "/to-internal")
+            ftp = fetch_url(base + "/to-ftp")
+        self.assertIn("blocked: redirect to 169.254.169.254 (link-local)", metadata.detail)
+        self.assertIn("blocked: internal.test resolves to 10.0.0.5 (private network)", internal.detail)
+        self.assertIn("blocked: redirect to unsupported scheme ftp", ftp.detail)
+        for result in (metadata, internal, ftp):
+            self.assertEqual(result.status, "fetch_failed")
 
 
 if __name__ == "__main__":
