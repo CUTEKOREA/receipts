@@ -120,6 +120,15 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(result.status, "ok")
         self.assertIn("한글 인용문이 실제로 존재하는", result.text)
 
+    def test_escape_codec_label_is_not_used_to_decode(self):
+        from receipts_lib import match_quote
+        result = fetch_url(self.base + "/escape-codec.html")
+        self.assertEqual(match_quote("A fabricated quotation never published.", result.text), "not_found")
+
+    def test_data_charset_attribute_is_ignored(self):
+        result = fetch_url(self.base + "/data-charset.html")
+        self.assertIn("한글 인용문이 실제로 존재하는", result.text)
+
 
 if __name__ == "__main__":
     unittest.main()

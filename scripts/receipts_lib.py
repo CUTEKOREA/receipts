@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Shared text, matching, fetching, and snapshot helpers for receipts."""
 
+import codecs
 import hashlib
 import json
 import os
@@ -200,12 +201,28 @@ def _failure(
     )
 
 
-_META_CHARSET_RE = re.compile(rb"""<meta[^>]+charset\s*=\s*["']?([A-Za-z0-9_.:-]+)""", re.I)
+_META_CHARSET_RE = re.compile(
+    rb"""<meta\b[^>]*?(?<![\w-])charset\s*=\s*["']?([A-Za-z0-9_.:-]+)""", re.I
+)
+# Only real text encodings: a label like "unicode_escape" would rewrite the page text.
+_HTML_ENCODINGS = (
+    "utf-8 utf-16 utf-16-le utf-16-be ascii latin-1 iso-8859-2 iso-8859-5 iso-8859-7 "
+    "iso-8859-9 iso-8859-15 cp1250 cp1251 cp1252 cp1253 cp1254 cp1256 koi8-r koi8-u "
+    "euc-kr cp949 shift_jis cp932 euc-jp iso-2022-jp gb2312 gbk gb18030 big5 big5hkscs"
+)
+_ALLOWED_CODECS = {codecs.lookup(name).name for name in _HTML_ENCODINGS.split()}
 
 
 def _meta_charset(body: bytes) -> Optional[str]:
     match = _META_CHARSET_RE.search(body[:4096])
     return match.group(1).decode("ascii") if match else None
+
+
+def _safe_charset(label: Optional[str]) -> Optional[str]:
+    try:
+        return label if label and codecs.lookup(label).name in _ALLOWED_CODECS else None
+    except LookupError:
+        return None
 
 
 def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
@@ -232,7 +249,10 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
                     final_url=final_url,
                     content_type=content_type,
                 )
-            charset = response.headers.get_content_charset() or _meta_charset(body) or "utf-8"
+            charset = _safe_charset(response.headers.get_content_charset())
+            if not charset and content_type in {"text/html", "application/xhtml+xml"}:
+                charset = _safe_charset(_meta_charset(body))
+            charset = charset or "utf-8"
             try:
                 decoded = body.decode(charset)
             except (LookupError, UnicodeDecodeError):
