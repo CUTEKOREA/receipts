@@ -53,6 +53,19 @@ For every sentence set `verdict`:
 
 Coverage is the point: every sentence ends with a verdict. Do not skip the boring ones.
 
+**Arithmetic.** When a sentence states a total, share, ratio, difference or growth rate that follows from
+numbers the text itself gives, add a check and let the script recompute it:
+
+```json
+"checks": [{"expr": "(16511+7696+5410+4590)/35744*100", "stated": "94.5"}]
+```
+
+`expr` uses numbers and `+ - * / ( )` only; every number in it must be written somewhere in the text
+(or in a verified quote), except the constants 1, 100, 1000, 10⁶ and 10⁹. `stated` is the figure as the
+sentence writes it; it is compared at its own precision (`94.5` allows ±0.05). A mismatch makes the
+sentence ❌ with `math_mismatch` whatever the sources say; give it a `correction`. This catches the
+errors no source can: a share that does not match the numbers listed right before it.
+
 ## Step 4 — Get a receipt for each claim (you + script)
 
 1. Search for the **primary** source: the paper, the filing, the official docs, the original announcement, the dataset, the person's own words. A page that restates the claim without linking its source is not a receipt.
@@ -106,8 +119,8 @@ python3 "$SKILL/scripts/render.py" receipts-out/receipts.json -o receipts-out/re
 `verify.py` fetches every receipt URL again itself (it ignores any file already in `sources/`) and
 checks each quote against that fresh copy. A quote that is not on the page becomes
 ⚠️ with a `fake_receipt` flag, whatever verdict you gave. Exit codes: `0` every receipt verified and no
-`cited_quote_missing`; `1` any receipt is `not_found`, `too_short` or `fetch_failed`, or the text quotes a
-cited page that lacks the words; `2` bad input. On `1`, go back to Step 4 for the listed sentences only
+`cited_quote_missing`; `1` any receipt is `not_found`, `too_short` or `fetch_failed`, an arithmetic check is invalid, or the
+text quotes a cited page that lacks the words; `2` bad input. On `1`, go back to Step 4 for the listed sentences only
 (copy the quote again from `fetch.py` output, or drop a receipt whose page cannot be fetched), then rerun.
 Do not edit `status`, `effective`, `flags` or `summary` by hand; `verify.py` overwrites them.
 

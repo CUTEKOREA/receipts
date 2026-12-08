@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+from arith import numbers_in, run_checks
 from receipts_lib import (
     FetchResult,
     fetch_url,
@@ -92,6 +93,9 @@ def _validate(document: Any) -> List[Dict[str, Any]]:
                 raise InputError("{}: invalid cited entry".format(sentence_id))
         if not all(isinstance(quote, str) for quote in inline_quotes):
             raise InputError("{}: invalid inline quote".format(sentence_id))
+        checks = sentence.get("checks", [])
+        if not isinstance(checks, list) or not all(isinstance(entry, dict) for entry in checks):
+            raise InputError("{}: checks must be a list of objects".format(sentence_id))
     return sentences
 
 
@@ -231,6 +235,37 @@ def verify_document(
         sentence["effective"] = effective
         sentence["flags"] = flags
 
+    # Arithmetic: operands may come from any sentence of the text or any verified quote.
+    known_numbers = set()
+    for sentence in sentences:
+        known_numbers |= numbers_in(str(sentence.get("text") or ""))
+        for receipt in sentence.get("receipts", []):
+            if receipt.get("status") == "verified":
+                known_numbers |= numbers_in(receipt["quote"])
+    check_counts = {"consistent": 0, "mismatch": 0, "invalid": 0}
+    for sentence in sentences:
+        results = run_checks(sentence, known_numbers)
+        if results is None:
+            sentence.pop("check_results", None)
+            continue
+        sentence["check_results"] = results
+        sentence_id = sentence.get("id", "?")
+        for index, result in enumerate(results, 1):
+            check_counts[result["status"]] += 1
+            if result["status"] == "invalid":
+                problem_lines.append("{} check {}: invalid — {}".format(sentence_id, index, result["detail"]))
+                exit_problem = True
+            elif result["status"] == "mismatch":
+                problem_lines.append(
+                    "{} check {}: math_mismatch — {} = {}, text says {}".format(
+                        sentence_id, index, result["expr"], result["computed"], result["stated"]
+                    )
+                )
+        if any(result["status"] == "mismatch" for result in results):
+            # The sentence contradicts its own numbers, whatever the sources say.
+            sentence["effective"] = "contradicted"
+            sentence["flags"].append("math_mismatch")
+
     effective_counts = {
         name: sum(1 for sentence in sentences if sentence["effective"] == name)
         for name in (
@@ -261,6 +296,7 @@ def verify_document(
         "fetch_failed": sum(
             1 for receipt in all_receipts if receipt["status"] == "fetch_failed"
         ),
+        "checks": check_counts,
     }
     return document, problem_lines, exit_problem
 

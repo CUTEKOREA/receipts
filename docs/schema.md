@@ -51,8 +51,8 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 | Field | Written by | Meaning |
 |---|---|---|
 | `id`, `para`, `start`, `end`, `text`, `hint`, `cited`, `inline_quotes` | `split.py` | Stable sentence IDs (`s1`…) with character offsets into the original file. `hint` is `claim` when the sentence has a digit, a quoted span, a capitalised name mid-sentence, a superlative, or a link; otherwise `context`. It is a hint only. Markdown headings, front matter and fenced code are skipped; each list item starts a new sentence and its marker is not part of `text`; each table row is one entry, never split and the `|---|` rule row is skipped. |
-| `verdict`, `note`, `correction`, `receipts[].url/quote/stance` | the agent | `verdict` ∈ `supported`, `unsupported`, `contradicted`, `not_a_claim`. `stance` ∈ `supports`, `contradicts`. `correction` is required for `contradicted`. |
-| `receipts[].status/snapshot/fetched_at/detail`, `cited_checks`, `effective`, `flags`, `summary`, `verified_with` (`live-fetch` or `offline-snapshots`; render.py labels offline runs) | `verify.py` | What a script proved. The agent never writes these; `verify.py` overwrites them. |
+| `verdict`, `note`, `correction`, `receipts[].url/quote/stance`, `checks[].expr/stated` | the agent | `verdict` ∈ `supported`, `unsupported`, `contradicted`, `not_a_claim`. `stance` ∈ `supports`, `contradicts`. `correction` is required for `contradicted`. |
+| `receipts[].status/snapshot/fetched_at/detail`, `cited_checks`, `check_results`, `effective`, `flags`, `summary`, `verified_with` (`live-fetch` or `offline-snapshots`; render.py labels offline runs) | `verify.py` | What a script proved. The agent never writes these; `verify.py` overwrites them. |
 
 ## Receipt status (set by `verify.py`)
 
@@ -126,6 +126,13 @@ Independent of the agent: if a sentence has `cited` URLs and `inline_quotes`, `v
 inline quote against each cited URL and records `cited_checks`. If every cited page was fetched and the
 quote is on none of them, the sentence gets flag `cited_quote_missing` and its `effective` verdict can be
 no better than `unsupported`. This catches a draft that puts words in a source's mouth before any model reads it.
+
+Also independent of the sources: each `checks` entry is recomputed into `check_results` with
+`status` `consistent`, `mismatch` or `invalid` and the `computed` value. `expr` may hold numbers and
+`+ - * / ( )` only, and every number in it must appear in some sentence's text or in a verified quote
+(constants 1, 100, 1000, 10⁶, 10⁹ excepted); `stated` must be written in the sentence and is compared at
+its own precision (half a unit in its last place). Any `mismatch` sets `effective` to `contradicted`
+with flag `math_mismatch`. An `invalid` check makes `verify.py` exit 1. `summary.checks` counts the three.
 
 A receipt proves only that the words are on the page. Whether those words back the sentence is the
 agent's judgement, shown next to the quote so a reader can check it in one glance.

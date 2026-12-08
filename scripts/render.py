@@ -24,6 +24,7 @@ FLAG_WORDS = {
     "cited_quote_missing": "the text quotes a source that does not contain those words",
     "unverifiable_receipt": "source could not be fetched",
     "unchecked": "not checked",
+    "math_mismatch": "the stated figure does not follow from the numbers in the text",
 }
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
@@ -207,6 +208,21 @@ def _card_html(sentence: Dict[str, Any]) -> str:
         if check.get("status") == "not_found" and check.get("quote") in found:
             continue
         chunks.append(_cited_failure_html(check))
+    for result in sentence.get("check_results", []):
+        status = str(result.get("status") or "")
+        if status == "invalid":
+            outcome = "could not check: {}".format(result.get("detail") or "invalid")
+        else:
+            outcome = "text says {} · {}".format(result.get("stated"), status)
+        chunks.append(
+            '<div class="receipt"><p class="cited-label">Arithmetic:</p>'
+            '<p><code>{} = {}</code></p><p class="stamp status-{}">{}</p></div>'.format(
+                html.escape(str(result.get("expr") or "")),
+                html.escape(str(result.get("computed") if result.get("computed") is not None else "?")),
+                "not_found" if status == "mismatch" else ("verified" if status == "consistent" else "unknown"),
+                html.escape(outcome),
+            )
+        )
     receipts = sentence.get("receipts", [])
     if receipts:
         chunks.append('<p class="cited-label">Receipts:</p>')
