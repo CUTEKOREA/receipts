@@ -66,17 +66,48 @@ def _plain(value: str) -> str:
     return EMPHASIS_RE.sub(lambda match: next(group for group in match.groups() if group), value)
 
 
-def _sentence_text(value: Any) -> str:
-    """Escape text and collapse Markdown links and emphasis to their visible text."""
-    value = _plain(str(value or ""))
+def _visible(value: Any) -> str:
+    """Text as a reader sees it: Markdown links and emphasis collapsed to their visible text."""
+    return LINK_RE.sub(lambda match: match.group(1), _plain(str(value or "")))
+
+
+def _sentence_text(value: Any, claims: Sequence[Dict[str, Any]] = ()) -> str:
+    """Escaped visible text; each part-claim phrase is wrapped in a span coloured by its verdict."""
+    visible = _visible(value)
+    spans = []
+    for claim in claims:
+        phrase = _visible(claim.get("text"))
+        start = visible.find(phrase) if phrase else -1
+        end = start + len(phrase)
+        if start >= 0 and not any(start < other_end and other_start < end for other_start, other_end, _ in spans):
+            spans.append((start, end, str(claim.get("effective") or "unchecked")))
     parts = []
     cursor = 0
-    for match in LINK_RE.finditer(value):
-        parts.append(html.escape(value[cursor : match.start()]))
-        parts.append(html.escape(match.group(1)))
-        cursor = match.end()
-    parts.append(html.escape(value[cursor:]))
+    for start, end, effective in sorted(spans):
+        parts.append(html.escape(visible[cursor:start]))
+        parts.append('<span class="part v-{}">{}</span>'.format(
+            html.escape(effective, quote=True), html.escape(visible[start:end])))
+        cursor = end
+    parts.append(html.escape(visible[cursor:]))
     return "".join(parts)
+
+
+def _claims(sentence: Dict[str, Any]) -> List[Dict[str, Any]]:
+    claims = sentence.get("claims")
+    return [claim for claim in claims if isinstance(claim, dict)] if isinstance(claims, list) else []
+
+
+def partly_backed(sentence: Dict[str, Any]) -> bool:
+    """A sentence that is not backed as a whole, with at least one part-claim that is."""
+    return sentence.get("effective") != "supported" and any(
+        claim.get("effective") == "supported" for claim in _claims(sentence)
+    )
+
+
+def _parts_line(sentence: Dict[str, Any]) -> str:
+    claims = _claims(sentence)
+    backed = sum(1 for claim in claims if claim.get("effective") == "supported")
+    return "partly backed: {} of {} parts have a verified receipt".format(backed, len(claims))
 
 
 def _external_link(url: str, label: str) -> str:
@@ -145,6 +176,26 @@ def _data_text(receipt: Dict[str, Any]) -> str:
     )
 
 
+def _claims_html(sentence: Dict[str, Any]) -> str:
+    rows = []
+    for claim in _claims(sentence):
+        effective = str(claim.get("effective") or "unchecked")
+        linked = [str(value) for value in claim.get("receipts", []) if isinstance(value, str)]
+        rows.append(
+            '<li class="claim v-{}">{} <span class="verdict-label">{}</span> — “{}”{}{}</li>'.format(
+                html.escape(effective, quote=True),
+                MARKERS.get(effective, "⚠️"),
+                html.escape(VERDICT_WORDS.get(effective, effective)),
+                html.escape(_visible(claim.get("text"))),
+                " · receipts {}".format(html.escape(", ".join(linked))) if linked else " · no receipt",
+                " · {}".format(html.escape(_plain(str(claim["note"])))) if claim.get("note") else "",
+            )
+        )
+    if not rows:
+        return ""
+    return '<p class="cited-label">Parts of this sentence:</p><ul class="claims">{}</ul>'.format("".join(rows))
+
+
 def _receipt_html(receipt: Dict[str, Any]) -> str:
     url = str(receipt.get("url") or "")
     quote = html.escape(_data_text(receipt) if "data" in receipt else str(receipt.get("quote") or ""))
@@ -169,8 +220,11 @@ def _receipt_html(receipt: Dict[str, Any]) -> str:
     copy = str(receipt.get("archive_url") or "")
     if copy.startswith("https://web.archive.org/web/"):
         jump += " · " + _external_link(copy, "archived copy")
+    receipt_id = receipt.get("id")
+    label = '<span class="rid">{}</span> '.format(html.escape(str(receipt_id))) if isinstance(receipt_id, str) else ""
     return (
         '<div class="receipt">'
+        + label +
         "<blockquote>{}</blockquote>"
         '<div class="source">{} · <span class="stamp status-{}">{}</span>{}</div>'
         "</div>"
@@ -232,7 +286,9 @@ def _card_html(sentence: Dict[str, Any]) -> str:
         '<summary>{} <span class="sid">{}</span> {}</summary>'.format(
             marker, sentence_id, html.escape(_snippet(str(sentence.get("text") or "")))
         ),
-        '<p class="verdict-word">{}</p>'.format(html.escape(VERDICT_WORDS.get(effective, effective))),
+        '<p class="verdict-word">{}</p>'.format(html.escape(
+            "Partly backed: some parts have a verified receipt, the whole sentence does not"
+            if partly_backed(sentence) else VERDICT_WORDS.get(effective, effective))),
     ]
     note = sentence.get("note")
     if note:
@@ -271,6 +327,7 @@ def _card_html(sentence: Dict[str, Any]) -> str:
                 html.escape(outcome),
             )
         )
+    chunks.append(_claims_html(sentence))
     receipts = sentence.get("receipts", [])
     if receipts:
         chunks.append('<p class="cited-label">Receipts:</p>')
@@ -352,6 +409,14 @@ a { color: inherit; }
 .sentence.v-supported { background: var(--green-bg); }
 .sentence.v-unsupported, .sentence.v-unchecked { background: var(--amber-bg); text-decoration: underline wavy; text-decoration-color: var(--amber); text-underline-offset: .2em; }
 .sentence.v-contradicted { background: var(--red-bg); text-decoration: underline wavy; text-decoration-color: var(--red); text-underline-offset: .2em; }
+.part.v-supported { background: var(--green-bg); box-shadow: inset 0 -2px 0 var(--green); }
+.part.v-contradicted { box-shadow: inset 0 -2px 0 var(--red); }
+.claims { margin: 0; padding-left: 1.25rem; }
+.claims li + li { margin-top: .35rem; }
+.claim.v-supported .verdict-label { color: var(--green); }
+.claim.v-contradicted .verdict-label { color: var(--red); }
+.claim.v-unsupported .verdict-label, .claim.v-unchecked .verdict-label { color: var(--amber); }
+.rid { color: var(--muted); font-size: .9em; font-variant-numeric: tabular-nums; }
 .sentence:hover, .sentence:focus-visible { outline: 2px solid var(--line); }
 main, header, footer, blockquote, .attention, summary { overflow-wrap: anywhere; }
 .sid { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; margin-right: .2em; }
@@ -426,6 +491,7 @@ footer p { margin: .25rem 0; }
             reasons = [
                 part
                 for part in (
+                    _parts_line(sentence) if partly_backed(sentence) else "",
                     _flag_text(sentence),
                     "Correction: {}".format(sentence["correction"])
                     if effective == "contradicted" and sentence.get("correction")
@@ -457,7 +523,7 @@ footer p { margin: .25rem 0; }
                     sentence_id,
                     sentence_id,
                     html.escape(effective, quote=True),
-                    _sentence_text(sentence.get("text")),
+                    _sentence_text(sentence.get("text"), _claims(sentence)),
                     marker,
                 )
             )

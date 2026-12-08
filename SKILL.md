@@ -114,6 +114,25 @@ errors no source can: a share that does not match the numbers listed right befor
    `note` is one line; start it with what would make the sentence wrong (see below).
    A `contradicted` sentence also gets `correction`: the right version, from the receipt.
 
+   **Part-claims (optional).** When one sentence carries several facts and only some are backed, keep the
+   sentence verdict as the rules below say (half backed is still `unsupported` or `contradicted`) and add
+   `claims` so the reader sees which part is backed. Give each receipt an `id`, then:
+
+   ```json
+   "receipts": [{"id": "r1", "url": "…", "quote": "…", "stance": "supports"}],
+   "claims": [
+     {"text": "Korea Train Express", "receipts": ["r1"], "verdict": "supported"},
+     {"text": "용산∼목포 호남선", "receipts": [], "verdict": "unsupported", "note": "no page names Yongsan"}
+   ]
+   ```
+
+   - `text` is copied exactly from the sentence (a phrase, not a paraphrase); `verify.py` refuses one that
+     is not in it. Phrases do not overlap.
+   - `receipts` lists ids of this sentence's receipts that back or refute that phrase; `[]` when none.
+   - `verdict` is `supported`, `unsupported` or `contradicted`, judged for that phrase alone. `verify.py`
+     applies the sentence rule to each phrase over its linked receipts (`effective`, `flags`).
+   - Only add claims when parts differ. A sentence that is backed or unbacked as a whole needs none.
+
 **Data receipts.** A figure that comes from a database (FAOSTAT, UN Comtrade, KOSIS, a statistics API)
 has no sentence to quote. Give a data receipt instead of a quote: the query URL that returns JSON or CSV,
 the path to the value, and the value as the response has it.

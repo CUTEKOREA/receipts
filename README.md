@@ -74,6 +74,8 @@ The script also checks quotations already in the input. A quotation absent from 
 
 **Arithmetic.** When a sentence says "these four are 94.5% of the total" and the numbers listed before it add up to 95.7%, the script recomputes it and the sentence gets ❌ `math_mismatch`, no source needed.
 
+**Part-claims.** A sentence with several facts can list its phrases as `claims`, each tied to the receipts behind it. The sentence verdict follows the same rules as before (half backed stays ⚠️), but the page marks it "Partly backed" and colours each phrase by its own verdict, so a backed part no longer looks as bare as the unbacked one.
+
 ## Verdicts
 
 | Mark | Meaning |

@@ -6,7 +6,7 @@
     "chars": 764,
     "sha256": "ded413e76626741beef0c22d12f0747c5e3126adb62b408258a7e9a147a863f9"
   },
-  "checked_at": "2026-12-07",
+  "checked_at": "2026-12-08",
   "sentences": [
     {
       "id": "s1",
@@ -29,7 +29,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/4bc6651202d1.txt",
-          "fetched_at": "2026-12-07T12:15:20Z",
+          "fetched_at": "2026-12-08T03:43:57Z",
           "detail": null
         }
       ]
@@ -63,22 +63,65 @@
       "note": "The name and the Honam route to Mokpo are backed, but no fetched page says the Honam service started from Yongsan at opening. Wikipedia also spells the name \"Korea Train eXpress\".",
       "receipts": [
         {
+          "id": "r1",
           "url": "https://en.wikipedia.org/wiki/KTX",
           "quote": "KTX (Korea Train eXpress, Korean: 한국고속철도) is the first high-speed rail system in South Korea",
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/4bc6651202d1.txt",
-          "fetched_at": "2026-12-07T12:15:20Z",
+          "fetched_at": "2026-12-08T03:43:57Z",
           "detail": null
         },
         {
+          "id": "r2",
           "url": "https://en.wikipedia.org/wiki/KTX",
           "quote": "the upgrade and electrification of the Honam Line from Daejeon to Mokpo, providing a second route for KTX services",
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/4bc6651202d1.txt",
-          "fetched_at": "2026-12-07T12:15:20Z",
+          "fetched_at": "2026-12-08T03:43:57Z",
           "detail": null
+        },
+        {
+          "id": "r3",
+          "url": "https://en.wikipedia.org/wiki/KTX",
+          "quote": "with trains travelling along the parallel conventional line along the rest of the Seoul–Busan route",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4bc6651202d1.txt",
+          "fetched_at": "2026-12-08T03:43:57Z",
+          "detail": null
+        }
+      ],
+      "claims": [
+        {
+          "text": "“Korea Train Express”의 약자",
+          "receipts": [
+            "r1"
+          ],
+          "verdict": "supported",
+          "note": "Wikipedia spells it \"Korea Train eXpress\".",
+          "effective": "supported",
+          "flags": []
+        },
+        {
+          "text": "서울∼부산 경부선",
+          "receipts": [
+            "r3"
+          ],
+          "verdict": "supported",
+          "effective": "supported",
+          "flags": []
+        },
+        {
+          "text": "용산∼목포 호남선",
+          "receipts": [
+            "r2"
+          ],
+          "verdict": "unsupported",
+          "note": "The page backs the Honam route to Mokpo, but no fetched page says it started from Yongsan at opening.",
+          "effective": "unsupported",
+          "flags": []
         }
       ]
     },
@@ -108,7 +151,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/4bc6651202d1.txt",
-          "fetched_at": "2026-12-07T12:15:20Z",
+          "fetched_at": "2026-12-08T03:43:57Z",
           "detail": null
         },
         {
@@ -117,7 +160,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/4bc6651202d1.txt",
-          "fetched_at": "2026-12-07T12:15:20Z",
+          "fetched_at": "2026-12-08T03:43:57Z",
           "detail": null
         }
       ]
@@ -148,7 +191,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/4bc6651202d1.txt",
-          "fetched_at": "2026-12-07T12:15:20Z",
+          "fetched_at": "2026-12-08T03:43:57Z",
           "detail": null
         },
         {
@@ -157,7 +200,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/4bc6651202d1.txt",
-          "fetched_at": "2026-12-07T12:15:20Z",
+          "fetched_at": "2026-12-08T03:43:57Z",
           "detail": null
         }
       ]
@@ -188,7 +231,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/26c886425afc.txt",
-          "fetched_at": "2026-12-07T12:15:22Z",
+          "fetched_at": "2026-12-08T03:44:00Z",
           "detail": null
         },
         {
@@ -197,7 +240,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/26c886425afc.txt",
-          "fetched_at": "2026-12-07T12:15:22Z",
+          "fetched_at": "2026-12-08T03:44:00Z",
           "detail": null
         },
         {
@@ -206,7 +249,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/26c886425afc.txt",
-          "fetched_at": "2026-12-07T12:15:22Z",
+          "fetched_at": "2026-12-08T03:44:00Z",
           "detail": null
         }
       ]
@@ -241,7 +284,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/bffa6bfd977b.txt",
-          "fetched_at": "2026-12-07T12:15:20Z",
+          "fetched_at": "2026-12-08T03:43:57Z",
           "detail": null
         },
         {
@@ -250,7 +293,7 @@
           "stance": "supports",
           "status": "verified",
           "snapshot": "sources/57211fee930a.txt",
-          "fetched_at": "2026-12-07T12:15:23Z",
+          "fetched_at": "2026-12-08T03:44:01Z",
           "detail": null
         }
       ]
@@ -264,9 +307,16 @@
     "contradicted": 0,
     "not_a_claim": 0,
     "unchecked": 0,
-    "receipts": 12,
-    "verified": 12,
+    "receipts": 13,
+    "verified": 13,
     "not_found": 0,
-    "fetch_failed": 0
-  }
+    "fetch_failed": 0,
+    "partly_backed": 1,
+    "checks": {
+      "consistent": 0,
+      "mismatch": 0,
+      "invalid": 0
+    }
+  },
+  "verified_with": "live-fetch"
 }

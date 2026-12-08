@@ -23,6 +23,7 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
       "correction": null,
       "receipts": [
         {
+          "id": "r1",
           "url": "https://www.python.org/doc/essays/foreword/",
           "quote": "…exact words copied from the page…",
           "stance": "supports",
@@ -33,6 +34,10 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
           "detail": null
         }
       ],
+      "claims": [
+        {"text": "first released in 1991", "receipts": ["r1"], "verdict": "supported",
+         "note": null, "effective": "supported", "flags": []}
+      ],
       "cited_checks": [
         {"url": "https://…", "quote": "…", "status": "not_found"}
       ],
@@ -42,7 +47,8 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
   ],
   "summary": {"sentences": 12, "claims": 9, "supported": 5, "unsupported": 2,
               "contradicted": 1, "not_a_claim": 3, "unchecked": 1,
-              "receipts": 7, "verified": 6, "not_found": 1, "fetch_failed": 0}
+              "receipts": 7, "verified": 6, "not_found": 1, "fetch_failed": 0,
+              "partly_backed": 1}
 }
 ```
 
@@ -54,6 +60,8 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 | `archive_url`, `archive_detail` (receipts) | `verify.py --archive` | Wayback Machine copy saved during this run, or why none was saved. Off by default: the URLs go to archive.org and the copies are public |
 | `carried_from` | `split.py --previous` | id of the unchanged sentence in the earlier run whose verdict, note, correction, checks and receipts (url, quote or data, stance only) were copied |
 | `verdict`, `note`, `correction`, `receipts[].url/quote/stance` or `receipts[].url/data/stance`, `checks[].expr/stated` | the agent | `verdict` ∈ `supported`, `unsupported`, `contradicted`, `not_a_claim`. `stance` ∈ `supports`, `contradicts`. `correction` is required for `contradicted`. |
+| `receipts[].id`, `claims[].text/receipts/verdict/note` | the agent, optional | Part-claims, see below. `id` is any string unique within the sentence. |
+| `claims[].effective/flags`, `summary.partly_backed` | `verify.py` | Per-phrase verdict over the claim's linked receipts. |
 | `receipts[].status/snapshot/fetched_at/detail`, `cited_checks`, `check_results`, `effective`, `flags`, `summary`, `verified_with` (`live-fetch` or `offline-snapshots`; render.py labels offline runs) | `verify.py` | What a script proved. The agent never writes these; `verify.py` overwrites them. |
 
 ## Receipt status (set by `verify.py`)
@@ -148,6 +156,20 @@ Also independent of the sources: each `checks` entry is recomputed into `check_r
 (constants 1, 100, 1000, 10⁶, 10⁹ excepted); `stated` must be written in the sentence and is compared at
 its own precision (half a unit in its last place). Any `mismatch` sets `effective` to `contradicted`
 with flag `math_mismatch`. An `invalid` check makes `verify.py` exit 1. `summary.checks` counts the three.
+
+## Part-claims (optional `claims`)
+
+A sentence that carries several facts can list them as `claims`. Each is a phrase copied exactly from
+the sentence `text`, the `id`s of the receipts that bear on it (`[]` for none), and the agent's `verdict`
+for that phrase alone (`supported`, `unsupported`, `contradicted`). `verify.py` refuses a phrase that is
+not in the sentence, an unknown id, a duplicate receipt id or an unknown verdict (exit 2).
+
+`verify.py` applies the effective-verdict table above to each claim over its linked receipts and writes
+`claims[].effective` and `claims[].flags`. The sentence's own `effective` is computed exactly as without
+claims: claims never raise or lower it. A sentence whose `effective` is not `supported` but that has at
+least one `supported` claim is *partly backed*: `summary.partly_backed` counts these, and `render.py`
+shows "Partly backed" with each phrase marked in the text and listed in the card with its receipts.
+Files without `claims` behave as before.
 
 A receipt proves only that the words are on the page. Whether those words back the sentence is the
 agent's judgement, shown next to the quote so a reader can check it in one glance.

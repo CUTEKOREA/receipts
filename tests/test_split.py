@@ -221,3 +221,18 @@ class CarryOverTests(unittest.TestCase):
         self.assertEqual((beta1["carried_from"], beta2["carried_from"]), ("s2", "s3"))
         self.assertEqual(beta1["receipts"], [{"url": "https://x.test/", "quote": "q" * 30, "stance": "supports"}])
         self.assertNotIn("carried_from", gamma)
+
+    def test_claims_carried_without_verify_fields(self):
+        from split import carry_over, split_document
+        old = split_document("Beta fell in 2004.", "a.md")
+        old["sentences"][0].update(
+            verdict="unsupported",
+            receipts=[{"id": "r1", "url": "https://x.test/", "quote": "q" * 30, "stance": "supports",
+                       "status": "verified"}],
+            claims=[{"text": "Beta fell", "receipts": ["r1"], "verdict": "supported",
+                     "effective": "supported", "flags": []}])
+        new = split_document("Beta fell in 2004.", "a.md")
+        carry_over(new, old)
+        carried = new["sentences"][0]
+        self.assertEqual(carried["receipts"][0]["id"], "r1")
+        self.assertEqual(carried["claims"], [{"text": "Beta fell", "receipts": ["r1"], "verdict": "supported"}])

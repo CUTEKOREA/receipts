@@ -94,6 +94,27 @@ class RenderTests(unittest.TestCase):
         self.assertIn("could not be fetched or read", rendered)
         self.assertNotIn("NOT on page", rendered)
 
+    def test_partly_backed_sentence_shows_parts(self):
+        document = {"schema": "receipts/1", "sentences": [{
+            "id": "s2", "para": 1, "text": "KTX opened in 2004 and ran from **Yongsan** to Mokpo.",
+            "effective": "unsupported", "flags": [], "cited_checks": [],
+            "claims": [
+                {"text": "opened in 2004", "receipts": ["r1"], "verdict": "supported", "effective": "supported"},
+                {"text": "from **Yongsan**", "receipts": [], "verdict": "unsupported", "effective": "unsupported",
+                 "note": "no page says so"},
+            ],
+            "receipts": [{"id": "r1", "url": "https://example.test/a", "quote": "x" * 30,
+                          "stance": "supports", "status": "verified"}],
+        }]}
+        rendered = render_document(document)
+        self.assertIn('<span class="part v-supported">opened in 2004</span>', rendered)
+        self.assertIn('<span class="part v-unsupported">from Yongsan</span>', rendered)
+        self.assertIn("Partly backed", rendered)
+        self.assertIn("partly backed: 1 of 2 parts", rendered)
+        self.assertIn("“opened in 2004” · receipts r1", rendered)
+        self.assertIn("no receipt · no page says so", rendered)
+        self.assertIn('<span class="rid">r1</span>', rendered)
+
     def test_wrong_schema_is_bad_input(self):
         with self.assertRaises(ValueError):
             render_document({"schema": "other", "sentences": []})

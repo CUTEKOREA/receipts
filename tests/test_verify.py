@@ -222,6 +222,48 @@ class VerifyTests(unittest.TestCase):
         verified, _, _ = self._verify_against("Access denied for some. " + GOOD_QUOTE, document)
         self.assertEqual(verified["sentences"][0]["receipts"][0]["status"], "verified")
 
+    def test_part_claims_judged_per_phrase_sentence_rule_unchanged(self):
+        text = "Opened in 2004 and ran from Yongsan to Mokpo."
+        document = {"schema": "receipts/1", "sentences": [sentence(
+            "s1", "unsupported",
+            [receipt(id="r1"), receipt(id="r2", quote="A quote that is not on that page at all, made up.")],
+            text=text,
+            claims=[
+                {"text": "Opened in 2004", "receipts": ["r1"], "verdict": "supported"},
+                {"text": "from Yongsan", "receipts": ["r2"], "verdict": "supported"},
+                {"text": "to Mokpo", "receipts": [], "verdict": "unsupported"},
+            ],
+        )]}
+        verified, _, _ = self._verify_against("Header. {} Footer.".format(GOOD_QUOTE), document)
+        checked = verified["sentences"][0]
+        self.assertEqual(checked["effective"], "unsupported")
+        self.assertEqual([claim["effective"] for claim in checked["claims"]],
+                         ["supported", "unsupported", "unsupported"])
+        self.assertEqual(checked["claims"][1]["flags"], ["fake_receipt"])
+        self.assertEqual(verified["summary"]["partly_backed"], 1)
+
+    def test_sentences_without_claims_unchanged(self):
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        verified, _, _ = self._verify_against("Header. {} Footer.".format(GOOD_QUOTE), document)
+        self.assertNotIn("claims", verified["sentences"][0])
+        self.assertEqual(verified["summary"]["partly_backed"], 0)
+
+    def test_bad_claims_are_bad_input(self):
+        bad = [
+            {"claims": [{"text": "not in the sentence", "receipts": [], "verdict": "supported"}]},
+            {"claims": [{"text": "s1", "receipts": ["r9"], "verdict": "supported"}]},
+            {"claims": [{"text": "s1", "receipts": [], "verdict": "maybe"}]},
+            {"claims": "s1"},
+        ]
+        for extra in bad:
+            document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt(id="r1")], **extra)]}
+            with self.subTest(extra=extra), self.assertRaises(InputError):
+                self._verify_against("x", document)
+        duplicate = {"schema": "receipts/1", "sentences": [sentence(
+            "s1", "supported", [receipt(id="r1"), receipt(id="r1")])]}
+        with self.assertRaises(InputError):
+            self._verify_against("x", duplicate)
+
     def test_offline_missing_snapshot_is_fetch_failed_and_exits_one(self):
         document = {
             "schema": "receipts/1",
