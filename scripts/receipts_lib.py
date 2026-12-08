@@ -95,10 +95,20 @@ def page_variants(page_text: str) -> Iterator[str]:
         # try per-hyphen combinations if real PDFs need it.
 
 
+MIN_QUOTE_WEIGHT = 20
+# Hangul, CJK ideographs, kana and CJK punctuation carry about two Latin letters each.
+WIDE_RE = re.compile(r"[\u1100-\u11ff\u3000-\u30ff\u3130-\u318f\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]")
+
+
+def quote_weight(normalised_quote: str) -> int:
+    """Length for the minimum-quote rule: CJK characters count 2, everything else 1."""
+    return len(normalised_quote) + len(WIDE_RE.findall(normalised_quote))
+
+
 def match_quote(quote: str, page_text: str) -> str:
     """Return the verifier status for a quote against page text."""
     normalised_quote = normalise(quote)
-    if len(normalised_quote) < 20:
+    if quote_weight(normalised_quote) < MIN_QUOTE_WEIGHT:
         return "too_short"
     if any(normalised_quote in variant for variant in page_variants(page_text)):
         return "verified"

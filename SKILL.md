@@ -69,7 +69,7 @@ Coverage is the point: every sentence ends with a verdict. Do not skip the borin
    saved before concluding the source is silent, and find another copy if it is not the real page.
    If a refetch fails, the earlier good snapshot is kept.
 3. **Copy** the quote from that printed output. Do not retype it, do not paraphrase it, do not fix its typos,
-   do not join two sentences. 20+ characters, one contiguous span, the shortest span that carries the fact.
+   do not join two sentences. At least 20 characters (Korean, Chinese and Japanese characters count double, so 10 of them is enough), one contiguous span, the shortest span that carries the fact.
 4. Write into the sentence's own object in `receipts.json` (fields you add sit beside `id` and `text`):
 
    ```json

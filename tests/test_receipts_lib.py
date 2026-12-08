@@ -15,6 +15,7 @@ from receipts_lib import (
     match_quote,
     normalise,
     read_snapshot,
+    quote_weight,
     snapshot_name,
     suspicion,
     write_snapshot,
@@ -113,6 +114,16 @@ class SnapshotAndSuspicionTests(unittest.TestCase):
         self.assertIsNone(suspicion(_ok('{"data": [{"v": 1}]}' + " " * 10, "application/json")))
         self.assertIsNone(suspicion(_ok("A real article. " * 60)))
         self.assertIsNone(suspicion(_failure("https://example.test/a", "HTTP 403")))
+
+
+class MinimumLengthTests(unittest.TestCase):
+    def test_cjk_counts_double(self):
+        page = "세계 골뱅이 생산의 83.23%는 피뿔고둥이다. 東京は日本の首都です。"
+        self.assertEqual(quote_weight("피뿔고둥이다"), 12)
+        self.assertEqual(match_quote("생산의 83.23%는 피뿔고둥", page), "verified")
+        self.assertEqual(match_quote("東京は日本の首都です", page), "verified")
+        self.assertEqual(match_quote("피뿔고둥이다", page), "too_short")
+        self.assertEqual(match_quote("short english quote", page), "too_short")
 
 
 if __name__ == "__main__":
