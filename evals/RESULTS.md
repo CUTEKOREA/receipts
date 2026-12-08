@@ -45,6 +45,9 @@ Run 2026-12-07: Codex CLI 0.172.0, model gpt-6.1-sol, reasoning effort medium, n
 folder that held only `SKILL.md`, the scripts and the three drafts. The answer keys were not in that folder
 and the run log shows no access to them. One run per case.
 
+The checking agent wrote its `note` and `correction` fields in Korean. They were translated to English
+after the run and the HTML re-rendered; verdicts, receipts, statuses and scores are unchanged.
+
 | run | case | planted caught | caught as ⚠️ only | false alarms | clean unsupported | fake receipts |
 |---|---|---:|---:|---:|---:|---:|
 | 2026-12-07-codex-gpt-6.1-sol | python-sunset-ko | 3/3 | 0 | 0 | 0 | 0 |

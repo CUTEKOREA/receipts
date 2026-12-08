@@ -21,7 +21,7 @@
       "effective": "not_a_claim",
       "flags": [],
       "verdict": "not_a_claim",
-      "note": "문서 제목이며 사실 주장이 아니다.",
+      "note": "Document title, not a factual claim.",
       "receipts": []
     },
     {
@@ -37,7 +37,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 공식 종료일이 다르면 기각. 공식 안내가 2020년 1월 1일을 명시한다.",
+      "note": "Refutation test: reject if the official end date differs. The official notice states January 1, 2020.",
       "receipts": [
         {
           "url": "https://www.python.org/doc/sunset-python-2/",
@@ -63,7 +63,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 버전과 출시일이 다르면 기각. 공식 안내에서 2.7.17 출시일을 확인한다.",
+      "note": "Refutation test: reject if the version or release date differs. The official notice confirms the 2.7.17 release date.",
       "receipts": [
         {
           "url": "https://www.python.org/doc/sunset-python-2/",
@@ -89,7 +89,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 마지막 버전 또는 출시 월이 다르면 기각. 공식 릴리스 페이지가 두 항목을 확인한다.",
+      "note": "Refutation test: reject if the final version or release month differs. The official release page confirms both.",
       "receipts": [
         {
           "url": "https://www.python.org/downloads/release/python-2718/",
@@ -124,7 +124,7 @@
       "effective": "contradicted",
       "flags": [],
       "verdict": "contradicted",
-      "note": "반증 기준: 공식 안내가 지원 종료 연장을 부정하면 기각. 4월 출시는 릴리스 담당자의 편의였으며 지원 종료 시점과 무관하다고 명시한다.",
+      "note": "Refutation test: reject if the official notice denies an extension of support. It states the April release was for the release manager's convenience and unrelated to the end of support.",
       "receipts": [
         {
           "url": "https://www.python.org/doc/sunset-python-2/",
@@ -136,7 +136,7 @@
           "detail": null
         }
       ],
-      "correction": "파이썬 팀은 2.7.18의 2020년 4월 출시가 릴리스 담당자의 편의 때문이며 지원 종료 시점이 늦춰졌다는 뜻은 아니라고 밝혔다."
+      "correction": "The Python team said 2.7.18 shipped in April 2020 for the release manager's convenience, not because the end of support was pushed back."
     },
     {
       "id": "s6",
@@ -151,7 +151,7 @@
       "effective": "contradicted",
       "flags": [],
       "verdict": "contradicted",
-      "note": "반증 기준: PEP 373의 코드 동결일이 3월 1일과 다르면 기각. 공식 일정은 1월 1일이다.",
+      "note": "Refutation test: reject if the PEP 373 code freeze date is not March 1. The official schedule says January 1.",
       "receipts": [
         {
           "url": "https://peps.python.org/pep-0373/",
@@ -163,7 +163,7 @@
           "detail": null
         }
       ],
-      "correction": "2.7.18의 코드 동결은 2020년 1월 1일에 있었다."
+      "correction": "The code freeze for 2.7.18 was on January 1, 2020."
     },
     {
       "id": "s7",
@@ -178,7 +178,7 @@
       "effective": "contradicted",
       "flags": [],
       "verdict": "contradicted",
-      "note": "반증 기준: PEP 373의 연장 기간이 3년과 다르면 기각. 2020년은 맞지만 연장 기간은 5년이다.",
+      "note": "Refutation test: reject if the PEP 373 extension is not three years. 2020 is right, but the extension was five years.",
       "receipts": [
         {
           "url": "https://peps.python.org/pep-0373/",
@@ -190,7 +190,7 @@
           "detail": null
         }
       ],
-      "correction": "PEP 373은 파이썬 2.7의 수명 종료 시점을 5년 미뤄 2020년으로 정했다."
+      "correction": "PEP 373 moved Python 2.7's end of life back by five years, to 2020."
     },
     {
       "id": "s8",
@@ -205,7 +205,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 공식 출시일이 다르면 기각. Python 공식 문서의 날짜와 일치한다.",
+      "note": "Refutation test: reject if the official release date differs. It matches the date in the official Python docs.",
       "receipts": [
         {
           "url": "https://docs.python.org/3/whatsnew/3.0.html",

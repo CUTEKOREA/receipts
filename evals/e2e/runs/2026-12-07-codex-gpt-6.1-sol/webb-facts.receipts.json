@@ -21,7 +21,7 @@
       "effective": "not_a_claim",
       "flags": [],
       "verdict": "not_a_claim",
-      "note": "문서 제목이며 사실 주장이 아니다.",
+      "note": "Document title, not a factual claim.",
       "receipts": []
     },
     {
@@ -37,7 +37,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 날짜나 발사장이 다르면 기각. NASA의 발사 사진 설명이 모두 확인한다.",
+      "note": "Refutation test: reject if the date or launch site differs. NASA's launch photo caption confirms both.",
       "receipts": [
         {
           "url": "https://science.nasa.gov/mission/webb/about-overview/",
@@ -63,7 +63,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 공전 대상·거리·L2가 다르면 기각. NASA 궤도 설명과 일치한다. L2 부근을 도는 궤도라는 통상적인 표현이다.",
+      "note": "Refutation test: reject if the body orbited, the distance or L2 differs. It matches NASA's orbit description; \"orbits L2\" is the usual shorthand for an orbit around L2.",
       "receipts": [
         {
           "url": "https://science.nasa.gov/mission/webb/orbit/",
@@ -89,7 +89,7 @@
       "effective": "contradicted",
       "flags": [],
       "verdict": "contradicted",
-      "note": "반증 기준: NASA 비교 수치가 960km와 다르면 기각. 같은 비교 자료는 약 560km로 표기한다. 고도는 시기에 따라 변하므로 출처의 근삿값이다.",
+      "note": "Refutation test: reject if NASA's comparison figure is not 960 km. The same comparison gives about 560 km. Altitude varies over time, so this is the source's approximate figure.",
       "receipts": [
         {
           "url": "https://science.nasa.gov/mission/webb/about-overview/",
@@ -116,7 +116,7 @@
       "effective": "contradicted",
       "flags": [],
       "verdict": "contradicted",
-      "note": "반증 기준: 차폐막 층수나 SPF 비교값이 다르면 기각. 5층은 맞지만 NASA 비교값은 1,000이 아니라 100만이다.",
+      "note": "Refutation test: reject if the number of layers or the SPF comparison differs. Five layers is right, but NASA's comparison is SPF 1,000,000, not 1,000.",
       "receipts": [
         {
           "url": "https://science.nasa.gov/mission/webb/about-overview/",
@@ -143,7 +143,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 국가 수 또는 기여 직군이 다르면 기각. NASA가 과학자·엔지니어·기술자와 14개국을 명시한다.",
+      "note": "Refutation test: reject if the number of countries or the contributor roles differ. NASA names scientists, engineers and technicians from 14 countries.",
       "receipts": [
         {
           "url": "https://science.nasa.gov/mission/webb/about-overview/",
@@ -169,7 +169,7 @@
       "effective": "contradicted",
       "flags": [],
       "verdict": "contradicted",
-      "note": "반증 기준: 공식 협력 기관 명단이 다르면 기각. 세 번째 기관은 JAXA가 아니라 CSA이다.",
+      "note": "Refutation test: reject if the list of partner agencies differs. The third agency is CSA, not JAXA.",
       "receipts": [
         {
           "url": "https://science.nasa.gov/mission/webb/about-overview/",
@@ -196,7 +196,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 관측 감도에 따른 시간 범위와 초기 은하 관측 목표가 다르면 기각. NASA는 동일한 능력을 설명한다. 모든 최초 은하를 이미 관측했다는 뜻으로 해석하지 않는다.",
+      "note": "Refutation test: reject if the look-back time or the early-galaxy goal differs. NASA describes the same capability. Not read as saying every first galaxy has already been observed.",
       "receipts": [
         {
           "url": "https://science.nasa.gov/mission/webb/about-overview/",

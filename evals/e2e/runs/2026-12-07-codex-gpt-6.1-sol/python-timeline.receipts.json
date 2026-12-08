@@ -21,7 +21,7 @@
       "effective": "not_a_claim",
       "flags": [],
       "verdict": "not_a_claim",
-      "note": "문서 제목이며 사실 주장이 아니다.",
+      "note": "Document title, not a factual claim.",
       "receipts": []
     },
     {
@@ -37,7 +37,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 공식 출시일이 다르면 기각. Python 공식 문서의 날짜와 일치한다.",
+      "note": "Refutation test: reject if the official release date differs. It matches the date in the official Python docs.",
       "receipts": [
         {
           "url": "https://docs.python.org/3/whatsnew/3.0.html",
@@ -76,7 +76,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 인용 표현이 공식 문서에 없으면 기각. 원문에서 그대로 확인된다.",
+      "note": "Refutation test: reject if the quoted wording is not in the official docs. It appears verbatim in the source.",
       "receipts": [
         {
           "url": "https://docs.python.org/3/whatsnew/3.0.html",
@@ -117,7 +117,7 @@
         "cited_quote_missing"
       ],
       "verdict": "unsupported",
-      "note": "반증 기준: FAQ의 실제 창안 동기와 인용문을 비교. 초안의 직접 인용은 FAQ에 없고, 해당 표현 및 공식 FAQ를 웹 검색해도 이를 확인할 1차 출처를 찾지 못했다. FAQ는 ABC 문법과 Amoeba 시스템 호출 접근 필요를 설명한다. 발언 자체가 없었다고 단정하지 않는다.",
+      "note": "Refutation test: compare the quote with the FAQ's stated motivation. The draft's direct quote is not in the FAQ, and a web search for the wording found no primary source for it. The FAQ describes ABC's syntax and the need to access Amoeba system calls. This does not establish that the remark was never made.",
       "receipts": [
         {
           "url": "https://docs.python.org/3/faq/general.html",
@@ -143,7 +143,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 발표 연도와 연장 연도가 하나라도 다르면 기각. 공식 종료 안내가 2008·2015 및 2014·2020을 모두 명시한다.",
+      "note": "Refutation test: reject if either the announcement year or the extended year differs. The official sunset notice states 2008/2015 and 2014/2020.",
       "receipts": [
         {
           "url": "https://www.python.org/doc/sunset-python-2/",
@@ -178,7 +178,7 @@
       "effective": "contradicted",
       "flags": [],
       "verdict": "contradicted",
-      "note": "반증 기준: 공식 지원 종료일이 2021년이 아니면 기각. 연도가 1년 틀렸다.",
+      "note": "Refutation test: reject if the official end of support is not 2021. The year is off by one.",
       "receipts": [
         {
           "url": "https://www.python.org/doc/sunset-python-2/",
@@ -205,7 +205,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: 마지막 릴리스 여부 또는 출시 월이 다르면 기각. 공식 릴리스 페이지가 두 항목을 확인한다.",
+      "note": "Refutation test: reject if it was not the last release or the month differs. The official release page confirms both.",
       "receipts": [
         {
           "url": "https://www.python.org/downloads/release/python-2718/",
@@ -240,7 +240,7 @@
       "effective": "contradicted",
       "flags": [],
       "verdict": "contradicted",
-      "note": "반증 기준: 2.7.18이 기존 수정만 묶은 릴리스라면 신규 기능 주장을 기각. 공식 안내는 수정만 포함했다고 명시한다.",
+      "note": "Refutation test: reject the new-features claim if 2.7.18 only bundled existing fixes. The official notice says it contains fixes only.",
       "receipts": [
         {
           "url": "https://www.python.org/doc/sunset-python-2/",
@@ -267,7 +267,7 @@
       "effective": "supported",
       "flags": [],
       "verdict": "supported",
-      "note": "반증 기준: PSF 공식 법적 지위가 다르면 기각. PSF 공식 페이지가 해당 비영리 지위를 명시한다.",
+      "note": "Refutation test: reject if the PSF's legal status differs. The PSF's own page states its nonprofit status.",
       "receipts": [
         {
           "url": "https://www.python.org/psf-landing/",
