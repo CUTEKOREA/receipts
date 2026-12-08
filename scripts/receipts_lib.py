@@ -14,10 +14,10 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from typing import Any, Dict, Iterator, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import whatwg_encoding
 
@@ -238,6 +238,8 @@ class FetchResult:
     fetched_at: str
     text: str
     detail: Optional[str]
+    # Paywall/login hints seen in the raw response (markup, login redirect); see wall_signals().
+    signals: List[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -252,6 +254,7 @@ class FetchResult:
             "fetched_at": self.fetched_at,
             "sha256": hashlib.sha256(self.text.encode("utf-8")).hexdigest(),
             "detail": self.detail,
+            "wall_signals": self.signals,
         }
 
 
@@ -337,6 +340,7 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
     result.detail = redact(result.detail)
     result.content_type = redact(result.content_type)
     result.text = redact(result.text) or ""
+    result.signals = [redact(signal) or "" for signal in result.signals]
     return result
 
 
@@ -525,6 +529,7 @@ def _fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
             mime = whatwg_encoding.parse_mime_type(response.headers.get("Content-Type"))
             content_type, parameters = mime if mime else ("text/plain", {})
             body = response.read(MAX_PDF_BYTES + 1)
+            signals: List[str] = []
             is_pdf = content_type == "application/pdf" or (
                 content_type == "application/octet-stream" and body.startswith(b"%PDF-")
             )
@@ -556,6 +561,7 @@ def _fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
                     text = None
                 elif content_type in HTML_TYPES:
                     text = html_to_text(decoded)
+                    signals = wall_signals(decoded)
                     # Say what arrived: a PDF link answered with a tiny HTML page is a bot check.
                     why = "no readable text in the {} response ({} bytes): JS-only page or bot check".format(
                         content_type, len(body)
@@ -573,6 +579,7 @@ def _fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
                 fetched_at=utc_now(),
                 text=text,
                 detail=None,
+                signals=signals + login_redirect(url, final_url),
             )
     except urllib.error.HTTPError as error:
         try:
@@ -588,6 +595,52 @@ def _fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
         return _failure(url, detail)
     except (ValueError, OSError, http.client.HTTPException) as error:  # e.g. IncompleteRead on a broken chunk
         return _failure(url, str(error) or error.__class__.__name__)
+
+
+# Long wall pages: strong signals settle it alone; weak ones need a wall phrase in the text too.
+FREE_FALSE_RE = re.compile(
+    r"""["']?isAccessibleForFree["']?\s*[:=]\s*["']?false"""
+    r"""|itemprop=["']isAccessibleForFree["'][^>]*content=["']false"""
+    r"""|content=["']false["'][^>]*itemprop=["']isAccessibleForFree""",
+    re.IGNORECASE,
+)
+PASSWORD_RE = re.compile(r"""<input\b[^>]*\btype\s*=\s*["']?password""", re.IGNORECASE)
+WALL_MARKUP_RE = re.compile(
+    r"""\b(?:class|id)\s*=\s*["'][^"']*(?:paywall|regwall|subscriber-only|premium-wall|metered-wall)""",
+    re.IGNORECASE,
+)
+LOGIN_PATH_RE = re.compile(r"/(?:log-?in|sign-?in|signin|sso|auth|session/new|subscribe|paywall)(?:[/.?]|$)")
+STRONG_SIGNALS = ("isAccessibleForFree=false", "password field", "redirected to")
+WALL_PHRASES = (
+    "subscribe to continue", "subscribe to read", "to continue reading", "continue reading with",
+    "already a subscriber", "already have an account", "log in to read", "sign in to read",
+    "create a free account", "for subscribers only", "subscribers only", "this article is for subscribers",
+    "unlock this article", "become a member to read",
+    "구독자 전용", "유료 회원", "로그인 후 이용", "로그인하고", "로그인 후 계속",
+    "会員限定", "ログインして", "有料会員", "订阅后阅读", "登录后阅读", "会员专享",
+)
+WALL_DENSITY = 1.0  # wall phrases per 1000 visible characters, with at least two, to call a long page a wall
+
+
+def wall_signals(markup: str) -> List[str]:
+    """Paywall or login hints in raw HTML; the text extractor drops the markup they live in."""
+    found = []
+    if FREE_FALSE_RE.search(markup):
+        found.append("isAccessibleForFree=false")
+    if PASSWORD_RE.search(markup):
+        found.append("password field")
+    if WALL_MARKUP_RE.search(markup):
+        found.append("paywall markup")
+    return found
+
+
+def login_redirect(url: str, final_url: str) -> List[str]:
+    """["redirected to a login page (…)"] when the fetch ended on a login or subscribe path it did not ask for."""
+    asked = urllib.parse.urlsplit(url).path.lower()
+    landed = urllib.parse.urlsplit(final_url or "").path.lower()
+    if landed != asked and LOGIN_PATH_RE.search(landed) and not LOGIN_PATH_RE.search(asked):
+        return ["redirected to a login page ({})".format(landed)]
+    return []
 
 
 BLOCK_MARKERS = (
@@ -645,18 +698,29 @@ def block_reason(result: FetchResult) -> Optional[str]:
     """Why an "ok" page looks like a bot check or login wall, not the source; None if it does not.
 
     Stricter than suspicion(): a short page counts only when it also names a block marker, so a
-    short real page (a one-paragraph notice) is still read as the source.
+    short real page (a one-paragraph notice) is still read as the source. A page of any length counts
+    when its markup says so (isAccessibleForFree=false, a password field, a redirect to a login path),
+    when paywall markup comes with a wall phrase, or when wall phrases are dense (two or more, at least
+    one per 1000 visible characters). A long article that mentions subscribing once is not a wall.
     """
     if not result.ok or (result.content_type and "json" in result.content_type):
         return None
     visible = len(re.sub(r"\s+", "", result.text))
-    if visible >= SHORT_PAGE_CHARS:
-        return None
     lowered = result.text.casefold()
-    marker = next((word for word in BLOCK_MARKERS if word in lowered), None)
-    if not marker:
-        return None
-    return "short page ({} characters) mentioning \"{}\": bot check or login page".format(visible, marker)
+    if visible < SHORT_PAGE_CHARS:
+        marker = next((word for word in BLOCK_MARKERS if word in lowered), None)
+        if marker:
+            return "short page ({} characters) mentioning \"{}\": bot check or login page".format(visible, marker)
+    strong = [signal for signal in result.signals if signal.startswith(STRONG_SIGNALS)]
+    if strong:
+        return "page marks itself as a paywall or login page: {}".format("; ".join(strong))
+    hits = [phrase for phrase in WALL_PHRASES if phrase in lowered]
+    count = sum(lowered.count(phrase) for phrase in hits)
+    if hits and "paywall markup" in result.signals:
+        return "paywall markup and \"{}\" in the text".format(hits[0])
+    if count >= 2 and count * 1000 / max(visible, 1) >= WALL_DENSITY:
+        return "{} paywall phrases in {} characters (\"{}\")".format(count, visible, "\", \"".join(hits))
+    return None
 
 
 def write_snapshot(result: FetchResult, sources: str) -> Tuple[str, str]:
@@ -692,6 +756,7 @@ def read_snapshot(url: str, sources: str) -> FetchResult:
             fetched_at=metadata.get("fetched_at") or utc_now(),
             text=text,
             detail=metadata.get("detail"),
+            signals=[str(item) for item in metadata.get("wall_signals") or []],
         )
     except (OSError, ValueError, TypeError, json.JSONDecodeError):
         return _failure(url, "offline: invalid snapshot")

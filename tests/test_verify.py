@@ -210,6 +210,22 @@ class VerifyTests(unittest.TestCase):
         self.assertTrue(exit_problem)
         self.assertTrue(any("blocked" in line for line in problems))
 
+    def test_long_paywall_teaser_is_unverifiable(self):
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        teaser = "The council approved the budget after a long debate. " * 25
+        verified, _, _ = self._verify_against(
+            teaser + "Subscribe to continue reading. Already a subscriber? Log in.", document)
+        checked = verified["sentences"][0]
+        self.assertEqual(checked["receipts"][0]["status"], "fetch_failed")
+        self.assertIn("paywall phrases", checked["receipts"][0]["detail"])
+        self.assertEqual(checked["flags"], ["unverifiable_receipt"])
+
+    def test_long_real_article_still_catches_fake_quote(self):
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        article = "The council approved the budget after a long debate over transit funding. " * 70
+        verified, _, _ = self._verify_against(article + "Already a subscriber? Subscribe to our newsletter.", document)
+        self.assertEqual(verified["sentences"][0]["flags"], ["fake_receipt"])
+
     def test_short_real_page_still_catches_fake_quote(self):
         # Same length, no block marker: the page is read as the source, so a missing quote stays fake.
         document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}

@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURES = os.path.join(ROOT, "tests", "fixtures")
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from receipts_lib import fetch_url, match_quote, snapshot_paths, write_snapshot
+from receipts_lib import block_reason, fetch_url, match_quote, snapshot_paths, write_snapshot
 
 try:
     import pypdf  # noqa: F401
@@ -75,6 +75,16 @@ class FixtureHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return
         super().do_GET()
+
+
+class WallSignalFetchTests(unittest.TestCase):
+    def test_signals_read_from_raw_html(self):
+        body = ('<html><head><script type="application/ld+json">{"@type": "NewsArticle", '
+                '"isAccessibleForFree": false}</script></head><body><p>' + "Teaser text. " * 200 +
+                "</p></body></html>").encode()
+        result = fetch_bytes(body, "text/html; charset=utf-8")
+        self.assertEqual(result.signals, ["isAccessibleForFree=false"])
+        self.assertIn("isAccessibleForFree", block_reason(result))
 
 
 class FetchTests(unittest.TestCase):
