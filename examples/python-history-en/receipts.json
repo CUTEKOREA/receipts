@@ -1,0 +1,264 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "input.md",
+    "title": "input.md",
+    "chars": 1111,
+    "sha256": "40f5a914c336c33717b2d9f5c2d127e0a3875f447adaa21e1af652284d39ffbb"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 133,
+      "text": "Guido van Rossum began developing Python at CWI in the Netherlands in December 1989, drawing on his experience with the ABC language.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "CWI, December 1989 and the ABC background are all in the official FAQ.",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/faq/general.html",
+          "quote": "During the 1989 Christmas holidays, I had a lot of time on my hand, so I decided to give it a try.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/481cc98d81ff.txt",
+          "fetched_at": "2026-12-07T12:20:29Z",
+          "detail": null
+        },
+        {
+          "url": "https://docs.python.org/3/faq/general.html",
+          "quote": "ABC group at CWI, and from working with this group I had learned a lot about",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/481cc98d81ff.txt",
+          "fetched_at": "2026-12-07T12:20:29Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 134,
+      "end": 316,
+      "text": "He publicly released Python 0.9.0 in February 1991, naming it after “Monty Python's Flying Circus.” ([Python FAQ](https://docs.python.org/3/faq/general.html#why-is-it-called-python))",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://docs.python.org/3/faq/general.html#why-is-it-called-python",
+          "anchor": "Python FAQ"
+        }
+      ],
+      "inline_quotes": [
+        "Monty Python's Flying Circus."
+      ],
+      "cited_checks": [
+        {
+          "url": "https://docs.python.org/3/faq/general.html#why-is-it-called-python",
+          "quote": "Monty Python's Flying Circus.",
+          "status": "verified"
+        }
+      ],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Release date from Guido van Rossum's own account; the name origin from the FAQ. The quote itself is fine once its trailing period is ignored.",
+      "receipts": [
+        {
+          "url": "https://python-history.blogspot.com/2009/01/personal-history-part-1-cwi.html",
+          "quote": "On February 20, 1991, I first released Python to the world in the alt.sources newsgroup",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/371580d32626.txt",
+          "fetched_at": "2026-12-07T12:20:30Z",
+          "detail": null
+        },
+        {
+          "url": "https://docs.python.org/3/faq/general.html",
+          "quote": "published scripts from “Monty Python’s Flying Circus”, a BBC comedy series from the 1970s",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/481cc98d81ff.txt",
+          "fetched_at": "2026-12-07T12:20:29Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 317,
+      "end": 429,
+      "text": "Python 1.0 arrived in January 1994, adding functional programming tools such as lambda, map, filter, and reduce.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Guido van Rossum dates map/filter/reduce and lambda to January 1994; a reader comment on the same post ties them to release 1.0.0 (26 January 1994).",
+      "receipts": [
+        {
+          "url": "https://python-history.blogspot.com/2009/04/origins-of-pythons-functional-features.html",
+          "quote": "Thus, in January, 1994, the map(), filter(), and reduce() functions were added to the standard library. In addition, the lambda operator was introduced",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/65e5378fcbbd.txt",
+          "fetched_at": "2026-12-07T12:20:32Z",
+          "detail": null
+        },
+        {
+          "url": "https://python-history.blogspot.com/2009/04/origins-of-pythons-functional-features.html",
+          "quote": "lambda et alia were introduced in Python release 1.0.0 (26 January 1994)",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/65e5378fcbbd.txt",
+          "fetched_at": "2026-12-07T12:20:32Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 430,
+      "end": 655,
+      "text": "Python 2.0 followed in October 2000 with list comprehensions and cyclic garbage collection, and the Python Software Foundation formed in 2001. ([Python history](https://docs.python.org/3/license.html#history-of-the-software))",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://docs.python.org/3/license.html#history-of-the-software",
+          "anchor": "Python history"
+        }
+      ],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Release month and both features from What's New in Python 2.0; PSF year from the cited license page.",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/2.0.html",
+          "quote": "A new release of Python, version 2.0, was released on October 16, 2000.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/81ea5e98bfd5.txt",
+          "fetched_at": "2026-12-07T12:20:32Z",
+          "detail": null
+        },
+        {
+          "url": "https://docs.python.org/3/whatsnew/2.0.html",
+          "quote": "Python 2.0 fixes this problem by periodically executing a cycle detection algorithm",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/81ea5e98bfd5.txt",
+          "fetched_at": "2026-12-07T12:20:32Z",
+          "detail": null
+        },
+        {
+          "url": "https://docs.python.org/3/license.html",
+          "quote": "In 2001, the Python Software Foundation (PSF, see https://www.python.org/psf/) was formed",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/142e748f585b.txt",
+          "fetched_at": "2026-12-07T12:20:32Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 656,
+      "end": 882,
+      "text": "Python 3.0 launched on December 3, 2008, introducing substantial changes; its release notes state, “Python 3.0 is intentionally backwards incompatible.” ([What’s New in Python 3.0](https://docs.python.org/3/whatsnew/3.0.html))",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "anchor": "What’s New in Python 3.0"
+        }
+      ],
+      "inline_quotes": [
+        "Python 3.0 is intentionally backwards incompatible."
+      ],
+      "cited_checks": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "quote": "Python 3.0 is intentionally backwards incompatible.",
+          "status": "not_found"
+        }
+      ],
+      "effective": "unsupported",
+      "flags": [
+        "cited_quote_missing"
+      ],
+      "verdict": "supported",
+      "note": "The date is right, but the quoted sentence is invented: the release notes say Python 3.0 \"is the first ever intentionally backwards incompatible Python release\".",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "quote": "intentionally backwards incompatible Python release. Python 3.0 was released on December 3, 2008.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4478c45cdbe3.txt",
+          "fetched_at": "2026-12-07T12:20:32Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "para": 1,
+      "start": 883,
+      "end": 1110,
+      "text": "Python 2 support ended on January 1, 2020, closing nearly 20 years of the Python 2 series and establishing Python 3 as the language’s continuing development line. ([Python 2 sunset](https://www.python.org/doc/sunset-python-2/))",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "anchor": "Python 2 sunset"
+        }
+      ],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "The sunset page gives the same date.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "We have decided that January 1, 2020, was the day that we sunset Python 2.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4b2a60e1ea5f.txt",
+          "fetched_at": "2026-12-07T12:20:32Z",
+          "detail": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "sentences": 6,
+    "claims": 6,
+    "supported": 5,
+    "unsupported": 1,
+    "contradicted": 0,
+    "not_a_claim": 0,
+    "unchecked": 0,
+    "receipts": 11,
+    "verified": 11,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

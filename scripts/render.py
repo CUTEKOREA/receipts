@@ -128,15 +128,20 @@ def _receipt_html(receipt: Dict[str, Any]) -> str:
 def _cited_failure_html(check: Dict[str, Any]) -> str:
     url = str(check.get("url") or "")
     status = str(check.get("status") or "unknown")
-    detail = check.get("detail")
-    message = status if not detail else "{}: {}".format(status, detail)
+    if status == "not_found":
+        stamp = '<span class="stamp status-not_found">NOT on the cited page</span>'
+    elif status == "too_short":
+        stamp = '<span class="stamp">too short to check</span>'
+    else:
+        stamp = '<span class="stamp">could not fetch: {}</span>'.format(
+            html.escape(str(check.get("detail") or status)))
     return (
-        '<div class="cited-failure"><p>Cited quote check: {}</p>'
-        "<blockquote>{}</blockquote><p>{}</p></div>"
+        '<div class="cited-failure"><p class="cited-label">The text says this source says:</p>'
+        "<blockquote>{}</blockquote><p>{} · {}</p></div>"
     ).format(
-        html.escape(message),
         html.escape(str(check.get("quote") or "")),
         _external_link(url, _source(url)),
+        stamp,
     )
 
 
@@ -182,11 +187,14 @@ def _card_html(sentence: Dict[str, Any]) -> str:
     flags = _flag_text(sentence)
     if flags:
         chunks.append('<p class="flags">{}</p>'.format(html.escape(flags)))
-    for receipt in sentence.get("receipts", []):
-        chunks.append(_receipt_html(receipt))
     for check in sentence.get("cited_checks", []):
-        if check.get("status") != "verified":
+        if check.get("status") not in ("verified", "too_short"):
             chunks.append(_cited_failure_html(check))
+    receipts = sentence.get("receipts", [])
+    if receipts:
+        chunks.append('<p class="cited-label">Receipts:</p>')
+    for receipt in receipts:
+        chunks.append(_receipt_html(receipt))
     chunks.append("</details>")
     return "".join(chunks)
 
@@ -242,53 +250,54 @@ body {
 }
 main, header, footer { width: min(70ch, calc(100% - 2rem)); margin-inline: auto; }
 header { padding: 3rem 0 1.5rem; }
-h1 { margin: 0; font-size: clamp(1.7rem, 6vw, 2.7rem); line-height: 1.15; }
+h1 { margin: 0; font-weight: 600; font-size: clamp(1.75rem, 6vw, 2.75rem); line-height: 1.15; }
 .checked, .summary, .source, footer { color: var(--muted); }
-.checked { margin: .4rem 0 0; }
-.summary { margin: 1.2rem 0 .6rem; }
-.bar { display: flex; height: .42rem; overflow: hidden; border-radius: 999px; background: var(--line); }
+.checked { margin: .5rem 0 0; }
+.summary { margin: 1.25rem 0 .5rem; }
+.bar { display: flex; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--line); }
 .bar span { min-width: 0; }
 .bar .supported { background: var(--green); }
 .bar .unsupported { background: var(--amber); }
 .bar .contradicted { background: var(--red); }
-.legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: .8rem 0 0; font-size: .9rem; }
-.attention { margin: 1.4rem 0 0; padding: 1rem 1rem 1rem 2rem; border: 1px solid var(--line); border-radius: .7rem; }
-.attention h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .75rem 0 0; font-size: 1rem; }
+.attention { margin: 1.5rem 0 0; padding: 1rem 1rem 1rem 2rem; border: 1px solid var(--line); border-radius: .75rem; }
+.attention h2 { margin: 0 0 .5rem; font-size: 1rem; }
 .attention li + li { margin-top: .5rem; }
 a { color: inherit; }
 .attention a { text-decoration-color: var(--muted); text-underline-offset: .15em; }
 .document { padding: 1rem 0 3rem; }
 .paragraph { margin: 1.5rem 0; }
-.sentence { text-decoration: none; border-radius: .2rem; padding: .08em .12em; }
+.sentence { text-decoration: none; border-radius: .25rem; padding: .08em .12em; }
 .sentence.v-supported { background: var(--green-bg); }
 .sentence.v-unsupported, .sentence.v-unchecked { background: var(--amber-bg); text-decoration: underline wavy; text-decoration-color: var(--amber); text-underline-offset: .2em; }
 .sentence.v-contradicted { background: var(--red-bg); text-decoration: underline wavy; text-decoration-color: var(--red); text-underline-offset: .2em; }
 .sentence:hover, .sentence:focus-visible { outline: 2px solid var(--line); }
 main, header, footer, blockquote, .attention, summary { overflow-wrap: anywhere; }
 .sid { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; margin-right: .2em; }
-.verdict-word { margin: .6rem 0 0; font-weight: 600; }
+.verdict-word { margin: .5rem 0 0; font-weight: 600; }
 .receipt-card.v-supported .verdict-word { color: var(--green); }
 .receipt-card.v-contradicted .verdict-word { color: var(--red); }
 .receipt-card.v-unsupported .verdict-word, .receipt-card.v-unchecked .verdict-word { color: var(--amber); }
 summary { font-weight: 500; }
 .marker { font-size: .78em; margin-left: .14em; }
-.cards { display: grid; gap: .65rem; margin-top: .8rem; }
-.receipt-card { border: 1px solid var(--line); border-radius: .65rem; background: var(--card); padding: .7rem .85rem; scroll-margin-top: 1rem; }
+.cards { display: grid; gap: .75rem; margin-top: .75rem; }
+.receipt-card { border: 1px solid var(--line); border-radius: .75rem; background: var(--card); padding: .75rem .75rem; scroll-margin-top: 1rem; }
 .receipt-card[open] { padding-bottom: 1rem; }
 summary { cursor: pointer; }
 .note, .correction, .flags { margin: .75rem 0; }
 .flags { color: var(--muted); }
-.receipt, .cited-failure { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .9rem; }
-blockquote { margin: 0 0 .55rem; padding-left: .85rem; border-left: .22rem solid var(--line); }
+.receipt, .cited-failure { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+blockquote { margin: 0 0 .5rem; padding-left: .75rem; border-left: .25rem solid var(--line); }
 .stamp { font-weight: 600; }
+.cited-label { margin: 1rem 0 .5rem; color: var(--muted); font-size: 1rem; }
 .status-verified { color: var(--green); }
 .status-not_found { color: var(--red); }
-footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; font-size: .9rem; }
+footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; font-size: 1rem; }
 footer p { margin: .25rem 0; }
 @media (max-width: 480px) {
   header { padding-top: 2rem; }
-  .attention { padding-left: 1.6rem; }
-  .receipt-card { padding-inline: .7rem; }
+  .attention { padding-left: 1.5rem; }
+  .receipt-card { padding-inline: .75rem; }
 }
 """
 

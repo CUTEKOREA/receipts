@@ -195,8 +195,12 @@ def verify_document(
             quote_checks = []
             for citation in citations:
                 result = results[citation["url"]]
+                # Text often puts a sentence's final punctuation inside the quote marks
+                # ("…Flying Circus.") while the source has it outside; ignore it.
                 status = (
-                    match_quote(quote, result.text) if result.ok else "fetch_failed"
+                    match_quote(quote.rstrip(" .,;:!?。"), result.text)
+                    if result.ok
+                    else "fetch_failed"
                 )
                 row = {
                     "url": citation["url"],

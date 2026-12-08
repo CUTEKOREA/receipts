@@ -1,0 +1,235 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "drafts/python-sunset-ko.md",
+    "title": "python-sunset-ko.md",
+    "chars": 269,
+    "sha256": "4416702e5e1fb25ba98b4bdac21039408748b972bb36b8d691366a160550d63e"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 16,
+      "text": "# 파이썬 2 지원 종료 정리",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "not_a_claim",
+      "flags": [],
+      "verdict": "not_a_claim",
+      "note": "문서 제목이며 사실 주장이 아니다.",
+      "receipts": []
+    },
+    {
+      "id": "s2",
+      "para": 2,
+      "start": 18,
+      "end": 47,
+      "text": "파이썬 2의 지원 종료일은 2020년 1월 1일이다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 공식 종료일이 다르면 기각. 공식 안내가 2020년 1월 1일을 명시한다.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "The sunset date has now passed; it was January 1st, 2020.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4b2a60e1ea5f.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "para": 2,
+      "start": 48,
+      "end": 79,
+      "text": "파이썬 2.7.17은 2019년 10월 19일에 나왔다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 버전과 출시일이 다르면 기각. 공식 안내에서 2.7.17 출시일을 확인한다.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "A few changes were made between when we released Python 2.7.17 (on October 19th, 2019) and January 1st.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4b2a60e1ea5f.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "para": 2,
+      "start": 80,
+      "end": 114,
+      "text": "마지막 버전인 파이썬 2.7.18은 2020년 4월에 나왔다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 마지막 버전 또는 출시 월이 다르면 기각. 공식 릴리스 페이지가 두 항목을 확인한다.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/downloads/release/python-2718/",
+          "quote": "Release date: April 20, 2020",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f581d5a2a9c4.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.python.org/downloads/release/python-2718/",
+          "quote": "Python 2.7.18 is the last release of Python 2.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f581d5a2a9c4.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "para": 3,
+      "start": 116,
+      "end": 159,
+      "text": "파이썬 팀은 2.7.18 출시가 지원 종료 시점이 늦춰졌다는 뜻이라고 밝혔다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "반증 기준: 공식 안내가 지원 종료 연장을 부정하면 기각. 4월 출시는 릴리스 담당자의 편의였으며 지원 종료 시점과 무관하다고 명시한다.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "We did that in April 2020, because that was convenient for the release managers, not because it implied anything about when support ended.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/4b2a60e1ea5f.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ],
+      "correction": "파이썬 팀은 2.7.18의 2020년 4월 출시가 릴리스 담당자의 편의 때문이며 지원 종료 시점이 늦춰졌다는 뜻은 아니라고 밝혔다."
+    },
+    {
+      "id": "s6",
+      "para": 3,
+      "start": 160,
+      "end": 192,
+      "text": "2.7.18의 코드 동결은 2020년 3월 1일에 있었다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "반증 기준: PEP 373의 코드 동결일이 3월 1일과 다르면 기각. 공식 일정은 1월 1일이다.",
+      "receipts": [
+        {
+          "url": "https://peps.python.org/pep-0373/",
+          "quote": "2.7.18 code\nfreeze occurred on January 1 2020",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/429c53490864.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ],
+      "correction": "2.7.18의 코드 동결은 2020년 1월 1일에 있었다."
+    },
+    {
+      "id": "s7",
+      "para": 4,
+      "start": 194,
+      "end": 240,
+      "text": "PEP 373은 파이썬 2.7의 수명 종료 시점을 3년 미뤄 2020년으로 정했다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "반증 기준: PEP 373의 연장 기간이 3년과 다르면 기각. 2020년은 맞지만 연장 기간은 5년이다.",
+      "receipts": [
+        {
+          "url": "https://peps.python.org/pep-0373/",
+          "quote": "The End Of Life date (EOL, sunset date) for Python 2.7 has been moved\nfive years into the future, to 2020.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/429c53490864.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ],
+      "correction": "PEP 373은 파이썬 2.7의 수명 종료 시점을 5년 미뤄 2020년으로 정했다."
+    },
+    {
+      "id": "s8",
+      "para": 4,
+      "start": 241,
+      "end": 268,
+      "text": "파이썬 3.0은 2008년 12월 3일에 나왔다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 공식 출시일이 다르면 기각. Python 공식 문서의 날짜와 일치한다.",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "quote": "Python 3.0 was released on December 3, 2008.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4478c45cdbe3.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "sentences": 8,
+    "claims": 7,
+    "supported": 4,
+    "unsupported": 0,
+    "contradicted": 3,
+    "not_a_claim": 1,
+    "unchecked": 0,
+    "receipts": 8,
+    "verified": 8,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

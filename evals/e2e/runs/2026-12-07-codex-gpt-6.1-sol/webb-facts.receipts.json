@@ -1,0 +1,226 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "drafts/webb-facts.md",
+    "title": "webb-facts.md",
+    "chars": 604,
+    "sha256": "1cb776fb1b27068019b74680c841091b54549d952f8737a6332ce99c4c690318"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 32,
+      "text": "# Five things to know about Webb",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "not_a_claim",
+      "flags": [],
+      "verdict": "not_a_claim",
+      "note": "문서 제목이며 사실 주장이 아니다.",
+      "receipts": []
+    },
+    {
+      "id": "s2",
+      "para": 2,
+      "start": 34,
+      "end": 111,
+      "text": "Webb launched on December 25, 2021, from Europe's spaceport in French Guiana.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 날짜나 발사장이 다르면 기각. NASA의 발사 사진 설명이 모두 확인한다.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/about-overview/",
+          "quote": "Arianespace's Ariane 5 rocket launches with NASA’s James Webb Space Telescope onboard, Saturday, Dec. 25, 2021, from the ELA-3 Launch Zone of Europe’s Spaceport at the Guiana Space Centre in Kourou, French Guiana.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/9e945cbe7df3.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "para": 2,
+      "start": 112,
+      "end": 200,
+      "text": "It orbits the Sun about 1.5 million kilometers from Earth, at the second Lagrange point.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 공전 대상·거리·L2가 다르면 기각. NASA 궤도 설명과 일치한다. L2 부근을 도는 궤도라는 통상적인 표현이다.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/orbit/",
+          "quote": "Webb orbits the sun 1.5 million kilometers (1 million miles) away from the Earth at what is called the second Lagrange point or L2.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/2f38da909e9f.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "para": 2,
+      "start": 201,
+      "end": 267,
+      "text": "By comparison, Hubble orbits about 960 kilometers above the Earth.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "반증 기준: NASA 비교 수치가 960km와 다르면 기각. 같은 비교 자료는 약 560km로 표기한다. 고도는 시기에 따라 변하므로 출처의 근삿값이다.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/about-overview/",
+          "quote": "Hubble orbits 560 kilometers above the Earth.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/9e945cbe7df3.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ],
+      "correction": "By comparison, NASA’s Webb overview gives Hubble’s orbital altitude as about 560 kilometers above Earth."
+    },
+    {
+      "id": "s5",
+      "para": 3,
+      "start": 269,
+      "end": 362,
+      "text": "Webb's five-layer sunshield gives it protection that NASA compares to sunscreen of SPF 1,000.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "반증 기준: 차폐막 층수나 SPF 비교값이 다르면 기각. 5층은 맞지만 NASA 비교값은 1,000이 아니라 100만이다.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/about-overview/",
+          "quote": "Webb has a 5-layer sunshield that protects the telescope from the infrared radiation of the Sun, Earth, and Moon; like having sun protection of SPF 1 million.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/9e945cbe7df3.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ],
+      "correction": "Webb’s five-layer sunshield provides protection NASA compares to SPF 1 million."
+    },
+    {
+      "id": "s6",
+      "para": 3,
+      "start": 363,
+      "end": 446,
+      "text": "Scientists, engineers and technicians from 14 countries contributed to the mission.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 국가 수 또는 기여 직군이 다르면 기각. NASA가 과학자·엔지니어·기술자와 14개국을 명시한다.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/about-overview/",
+          "quote": "Thousands of scientists, engineers and technicians from 14 countries, 29 U.S. states, and Washington, D.C. contributed to the design, build, test, integration, launch, commissioning and operations of Webb.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/9e945cbe7df3.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "para": 3,
+      "start": 447,
+      "end": 493,
+      "text": "Webb is a joint mission of NASA, ESA and JAXA.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "반증 기준: 공식 협력 기관 명단이 다르면 기각. 세 번째 기관은 JAXA가 아니라 CSA이다.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/about-overview/",
+          "quote": "including NASA, the European Space Agency (ESA), and the Canadian Space Agency (CSA).",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/9e945cbe7df3.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ],
+      "correction": "Webb is an international collaboration of NASA, ESA, and the Canadian Space Agency (CSA)."
+    },
+    {
+      "id": "s8",
+      "para": 4,
+      "start": 495,
+      "end": 603,
+      "text": "Its sensitivity lets it look back over 13.5 billion years to see the first galaxies born after the Big Bang.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 관측 감도에 따른 시간 범위와 초기 은하 관측 목표가 다르면 기각. NASA는 동일한 능력을 설명한다. 모든 최초 은하를 이미 관측했다는 뜻으로 해석하지 않는다.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/mission/webb/about-overview/",
+          "quote": "With unprecedented infrared sensitivity, it will peer back in time over 13.5 billion years to see the first galaxies born after the Big Bang.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/9e945cbe7df3.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "sentences": 8,
+    "claims": 7,
+    "supported": 4,
+    "unsupported": 0,
+    "contradicted": 3,
+    "not_a_claim": 1,
+    "unchecked": 0,
+    "receipts": 7,
+    "verified": 7,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

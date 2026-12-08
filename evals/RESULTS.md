@@ -1,0 +1,61 @@
+# Eval results
+
+Reproduce everything below with one command, no network, no model:
+
+```bash
+python3 evals/score.py
+```
+
+There are two separate measurements. Do not add them up.
+
+## 1. Verifier eval (deterministic)
+
+Does `verify.py`'s matcher accept real quotes and reject fabricated ones? 6 synthetic fixture pages in
+`evals/verifier/pages/`, 48 cases in `evals/verifier/cases.json`: exact quotes, whitespace and typography
+variants, quotes across inline tags, and fabrications (changed number, changed name, paraphrase, two real
+sentences spliced, wrong page, text that exists only inside a `<script>`, added negation, too short).
+
+| kind | passed | cases |
+|---|---:|---:|
+| across_inline_tags | 4 | 4 |
+| altered_name | 4 | 4 |
+| altered_number | 4 | 4 |
+| exact | 4 | 4 |
+| negation_added | 4 | 4 |
+| paraphrase | 4 | 4 |
+| script_decoy | 4 | 4 |
+| spliced | 4 | 4 |
+| too_short | 4 | 4 |
+| typography_variant | 4 | 4 |
+| whitespace_variant | 4 | 4 |
+| wrong_page | 4 | 4 |
+| **total** | **48** | **48** |
+
+Genuine quotes accepted: 16 · Fabricated quotes caught: 28
+
+This measures the string matcher only. It says nothing about whether an agent picks the right source.
+
+## 2. End-to-end eval (model-dependent)
+
+Three short drafts in `evals/e2e/cases/` with 9 planted errors: one fabricated quote attributed to a real
+page, changed years and dates, a changed number, a swapped agency name, an inverted meaning, and an invented
+detail. Answer keys are in `evals/e2e/answers/`.
+
+Run 2026-12-07: Codex CLI 0.172.0, model gpt-6.1-sol, reasoning effort medium, network on, in a scratch
+folder that held only `SKILL.md`, the scripts and the three drafts. The answer keys were not in that folder
+and the run log shows no access to them. One run per case.
+
+| run | case | planted caught | caught as ⚠️ only | false alarms | clean unsupported | fake receipts |
+|---|---|---:|---:|---:|---:|---:|
+| 2026-12-07-codex-gpt-6.1-sol | python-sunset-ko | 3/3 | 0 | 0 | 0 | 0 |
+| 2026-12-07-codex-gpt-6.1-sol | python-timeline | 3/3 | 0 | 0 | 0 | 0 |
+| 2026-12-07-codex-gpt-6.1-sol | webb-facts | 3/3 | 0 | 0 | 0 | 0 |
+| **total** |  | **9/9** | **0** | **0** | **0** | **0** |
+
+What this does and does not show:
+
+- One run, one model. It is a direction, not a measurement of a rate. No spread is reported because there is none.
+- No baseline arm was run. A strong model with web search may catch these errors without the skill too.
+  What the skill adds is that each verdict carries a quote the script found on the cited page: 25 of 25
+  receipts in this run were stamped `verified` by `verify.py`.
+- The drafts were written by the skill's author, who knew the errors. The checking run did not.

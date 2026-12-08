@@ -163,6 +163,26 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(checked["cited_checks"][0]["status"], "not_found")
         self.assertTrue(exit_problem)
 
+    def test_cited_quote_ignores_trailing_punctuation_inside_quote_marks(self):
+        # Page has "...for testing." ; the draft quotes it ending with a comma.
+        document = {
+            "schema": "receipts/1",
+            "sentences": [
+                sentence("s1", "supported", [receipt()],
+                         cited=[{"url": GOOD_URL, "anchor": "source"}],
+                         inline_quotes=[GOOD_QUOTE[:-1] + ","])
+            ],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = os.path.join(temporary, "sources")
+            self._write_snapshots(sources)
+            verified, _, exit_problem = verify_document(
+                document, sources, os.path.join(temporary, "receipts.json"), offline=True)
+        checked = verified["sentences"][0]
+        self.assertEqual(checked["cited_checks"][0]["status"], "verified")
+        self.assertNotIn("cited_quote_missing", checked["flags"])
+        self.assertFalse(exit_problem)
+
     def test_offline_missing_snapshot_is_fetch_failed_without_exit_one(self):
         document = {
             "schema": "receipts/1",

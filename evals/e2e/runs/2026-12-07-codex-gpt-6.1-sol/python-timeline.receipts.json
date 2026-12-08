@@ -1,0 +1,297 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "drafts/python-timeline.md",
+    "title": "python-timeline.md",
+    "chars": 761,
+    "sha256": "143244559caee066f228e33a96ad46c4038023958047dc00d2a97fb06d826153"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 25,
+      "text": "# A short Python timeline",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "not_a_claim",
+      "flags": [],
+      "verdict": "not_a_claim",
+      "note": "문서 제목이며 사실 주장이 아니다.",
+      "receipts": []
+    },
+    {
+      "id": "s2",
+      "para": 2,
+      "start": 27,
+      "end": 71,
+      "text": "Python 3.0 was released on December 3, 2008.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 공식 출시일이 다르면 기각. Python 공식 문서의 날짜와 일치한다.",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "quote": "Python 3.0 was released on December 3, 2008.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4478c45cdbe3.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "para": 2,
+      "start": 72,
+      "end": 222,
+      "text": "[What's New in Python 3.0](https://docs.python.org/3/whatsnew/3.0.html) calls it \"the first ever intentionally backwards incompatible Python release\".",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "anchor": "What's New in Python 3.0"
+        }
+      ],
+      "inline_quotes": [
+        "the first ever intentionally backwards incompatible Python release"
+      ],
+      "cited_checks": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "quote": "the first ever intentionally backwards incompatible Python release",
+          "status": "verified"
+        }
+      ],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 인용 표현이 공식 문서에 없으면 기각. 원문에서 그대로 확인된다.",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/whatsnew/3.0.html",
+          "quote": "the first ever\nintentionally backwards incompatible Python release.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4478c45cdbe3.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "para": 3,
+      "start": 224,
+      "end": 384,
+      "text": "Guido van Rossum has said the project began because \"ABC was simply too slow for everyday scripting\" ([Python FAQ](https://docs.python.org/3/faq/general.html)).",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://docs.python.org/3/faq/general.html",
+          "anchor": "Python FAQ"
+        }
+      ],
+      "inline_quotes": [
+        "ABC was simply too slow for everyday scripting"
+      ],
+      "cited_checks": [
+        {
+          "url": "https://docs.python.org/3/faq/general.html",
+          "quote": "ABC was simply too slow for everyday scripting",
+          "status": "not_found"
+        }
+      ],
+      "effective": "unsupported",
+      "flags": [
+        "cited_quote_missing"
+      ],
+      "verdict": "unsupported",
+      "note": "반증 기준: FAQ의 실제 창안 동기와 인용문을 비교. 초안의 직접 인용은 FAQ에 없고, 해당 표현 및 공식 FAQ를 웹 검색해도 이를 확인할 1차 출처를 찾지 못했다. FAQ는 ABC 문법과 Amoeba 시스템 호출 접근 필요를 설명한다. 발언 자체가 없었다고 단정하지 않는다.",
+      "receipts": [
+        {
+          "url": "https://docs.python.org/3/faq/general.html",
+          "quote": "It occurred to me that a scripting language with a syntax like ABC but with\naccess to the Amoeba system calls would fill the need.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/481cc98d81ff.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "para": 4,
+      "start": 386,
+      "end": 501,
+      "text": "In 2008 the core team announced that Python 2 would be sunset in 2015, and in 2014 they extended that date to 2020.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 발표 연도와 연장 연도가 하나라도 다르면 기각. 공식 종료 안내가 2008·2015 및 2014·2020을 모두 명시한다.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "So, in 2008, we announced that we would sunset Python 2 in 2015, and asked people to upgrade before then.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4b2a60e1ea5f.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "So, in 2014, we extended that sunset till 2020.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/4b2a60e1ea5f.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "para": 4,
+      "start": 502,
+      "end": 554,
+      "text": "Python 2 stopped being supported on January 1, 2021.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "반증 기준: 공식 지원 종료일이 2021년이 아니면 기각. 연도가 1년 틀렸다.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "As of January 1st, 2020 no new bug reports, fixes, or changes will be made to Python 2, and Python 2 is no longer supported.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/4b2a60e1ea5f.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ],
+      "correction": "Python 2 stopped being supported on January 1, 2020."
+    },
+    {
+      "id": "s7",
+      "para": 4,
+      "start": 555,
+      "end": 614,
+      "text": "The final Python 2 release, 2.7.18, came out in April 2020.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: 마지막 릴리스 여부 또는 출시 월이 다르면 기각. 공식 릴리스 페이지가 두 항목을 확인한다.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/downloads/release/python-2718/",
+          "quote": "Release date: April 20, 2020",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f581d5a2a9c4.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.python.org/downloads/release/python-2718/",
+          "quote": "Python 2.7.18 is the last release of Python 2.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f581d5a2a9c4.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "para": 4,
+      "start": 615,
+      "end": 677,
+      "text": "That release added new features requested by enterprise users.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "반증 기준: 2.7.18이 기존 수정만 묶은 릴리스라면 신규 기능 주장을 기각. 공식 안내는 수정만 포함했다고 명시한다.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/doc/sunset-python-2/",
+          "quote": "As a service to the community, we bundled those fixes (and only those fixes) and released a 2.7.18.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/4b2a60e1ea5f.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ],
+      "correction": "Python 2.7.18 bundled only fixes made before the January 1, 2020 support cutoff; it did not add new enterprise-requested features."
+    },
+    {
+      "id": "s9",
+      "para": 5,
+      "start": 679,
+      "end": 760,
+      "text": "The Python Software Foundation is a recognized 501(c)(3) non-profit organization.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "반증 기준: PSF 공식 법적 지위가 다르면 기각. PSF 공식 페이지가 해당 비영리 지위를 명시한다.",
+      "receipts": [
+        {
+          "url": "https://www.python.org/psf-landing/",
+          "quote": "The PSF is a recognized 501(c)(3) non-profit organization.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/8fb3d36076e0.txt",
+          "fetched_at": "2026-12-07T12:18:20Z",
+          "detail": null
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "sentences": 9,
+    "claims": 8,
+    "supported": 5,
+    "unsupported": 1,
+    "contradicted": 2,
+    "not_a_claim": 1,
+    "unchecked": 0,
+    "receipts": 10,
+    "verified": 10,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

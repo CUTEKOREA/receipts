@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>python-sunset-ko.md</title><style>
+:root {
+  color-scheme: light dark;
+  --bg: #fbfbf8; --text: #20231f; --muted: #656b64; --card: #ffffff;
+  --line: #d9ddd7; --green: #277347; --green-bg: rgba(39,115,71,.12);
+  --amber: #956600; --amber-bg: rgba(183,126,0,.15);
+  --red: #a63b34; --red-bg: rgba(166,59,52,.13);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171a17; --text: #e8ebe6; --muted: #abb2aa; --card: #202420;
+    --line: #3b433b; --green: #77cc96; --green-bg: rgba(86,180,120,.16);
+    --amber: #e2bc60; --amber-bg: rgba(226,188,96,.15);
+    --red: #ee8b83; --red-bg: rgba(238,139,131,.15);
+  }
+}
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.65;
+}
+main, header, footer { width: min(70ch, calc(100% - 2rem)); margin-inline: auto; }
+header { padding: 3rem 0 1.5rem; }
+h1 { margin: 0; font-weight: 600; font-size: clamp(1.75rem, 6vw, 2.75rem); line-height: 1.15; }
+.checked, .summary, .source, footer { color: var(--muted); }
+.checked { margin: .5rem 0 0; }
+.summary { margin: 1.25rem 0 .5rem; }
+.bar { display: flex; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--line); }
+.bar span { min-width: 0; }
+.bar .supported { background: var(--green); }
+.bar .unsupported { background: var(--amber); }
+.bar .contradicted { background: var(--red); }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .75rem 0 0; font-size: 1rem; }
+.attention { margin: 1.5rem 0 0; padding: 1rem 1rem 1rem 2rem; border: 1px solid var(--line); border-radius: .75rem; }
+.attention h2 { margin: 0 0 .5rem; font-size: 1rem; }
+.attention li + li { margin-top: .5rem; }
+a { color: inherit; }
+.attention a { text-decoration-color: var(--muted); text-underline-offset: .15em; }
+.document { padding: 1rem 0 3rem; }
+.paragraph { margin: 1.5rem 0; }
+.sentence { text-decoration: none; border-radius: .25rem; padding: .08em .12em; }
+.sentence.v-supported { background: var(--green-bg); }
+.sentence.v-unsupported, .sentence.v-unchecked { background: var(--amber-bg); text-decoration: underline wavy; text-decoration-color: var(--amber); text-underline-offset: .2em; }
+.sentence.v-contradicted { background: var(--red-bg); text-decoration: underline wavy; text-decoration-color: var(--red); text-underline-offset: .2em; }
+.sentence:hover, .sentence:focus-visible { outline: 2px solid var(--line); }
+main, header, footer, blockquote, .attention, summary { overflow-wrap: anywhere; }
+.sid { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; margin-right: .2em; }
+.verdict-word { margin: .5rem 0 0; font-weight: 600; }
+.receipt-card.v-supported .verdict-word { color: var(--green); }
+.receipt-card.v-contradicted .verdict-word { color: var(--red); }
+.receipt-card.v-unsupported .verdict-word, .receipt-card.v-unchecked .verdict-word { color: var(--amber); }
+summary { font-weight: 500; }
+.marker { font-size: .78em; margin-left: .14em; }
+.cards { display: grid; gap: .75rem; margin-top: .75rem; }
+.receipt-card { border: 1px solid var(--line); border-radius: .75rem; background: var(--card); padding: .75rem .75rem; scroll-margin-top: 1rem; }
+.receipt-card[open] { padding-bottom: 1rem; }
+summary { cursor: pointer; }
+.note, .correction, .flags { margin: .75rem 0; }
+.flags { color: var(--muted); }
+.receipt, .cited-failure { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+blockquote { margin: 0 0 .5rem; padding-left: .75rem; border-left: .25rem solid var(--line); }
+.stamp { font-weight: 600; }
+.cited-label { margin: 1rem 0 .5rem; color: var(--muted); font-size: 1rem; }
+.status-verified { color: var(--green); }
+.status-not_found { color: var(--red); }
+footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; font-size: 1rem; }
+footer p { margin: .25rem 0; }
+@media (max-width: 480px) {
+  header { padding-top: 2rem; }
+  .attention { padding-left: 1.5rem; }
+  .receipt-card { padding-inline: .75rem; }
+}
+</style></head><body><header><h1>python-sunset-ko.md</h1><p class="checked">Checked 2026-12-07</p><p class="summary">7 claims · 4 backed · 0 no receipt · 3 contradicted</p><div class="bar" aria-label="7 claims · 4 backed · 0 no receipt · 3 contradicted"><span class="supported" style="width:57.1429%"></span><span class="unsupported" style="width:0.0000%"></span><span class="contradicted" style="width:42.8571%"></span></div><div class="legend"><span>✅ backed by a verified receipt</span><span>⚠️ no verified receipt</span><span>❌ contradicted by a verified receipt</span></div><section class="attention"><h2>Needs attention</h2><ol><li><a href="#r-s5">❌ 파이썬 팀은 2.7.18 출시가 지원 종료 시점이 늦춰졌다는 뜻이라고 밝혔다.</a> — </li><li><a href="#r-s6">❌ 2.7.18의 코드 동결은 2020년 3월 1일에 있었다.</a> — </li><li><a href="#r-s7">❌ PEP 373은 파이썬 2.7의 수명 종료 시점을 3년 미뤄 2020년으로 정했다.</a> — </li></ol></section></header><main><article class="document"><section class="paragraph"><p><a id="s-s1" href="#r-s1" class="sentence v-not_a_claim"># 파이썬 2 지원 종료 정리<span class="marker"></span></a></p><div class="cards"><span id="r-s1"></span></div></section><section class="paragraph"><p><a id="s-s2" href="#r-s2" class="sentence v-supported">파이썬 2의 지원 종료일은 2020년 1월 1일이다.<span class="marker">✅</span></a> <a id="s-s3" href="#r-s3" class="sentence v-supported">파이썬 2.7.17은 2019년 10월 19일에 나왔다.<span class="marker">✅</span></a> <a id="s-s4" href="#r-s4" class="sentence v-supported">마지막 버전인 파이썬 2.7.18은 2020년 4월에 나왔다.<span class="marker">✅</span></a></p><div class="cards"><details id="r-s2" class="receipt-card v-supported"><summary>✅ <span class="sid">s2</span> 파이썬 2의 지원 종료일은 2020년 1월 1일이다.</summary><p class="verdict-word">Backed by a verified receipt</p><p class="note">반증 기준: 공식 종료일이 다르면 기각. 공식 안내가 2020년 1월 1일을 명시한다.</p><p class="cited-label">Receipts:</p><div class="receipt"><blockquote>The sunset date has now passed; it was January 1st, 2020.</blockquote><div class="source"><a href="https://www.python.org/doc/sunset-python-2/" rel="noopener noreferrer" target="_blank">www.python.org</a> · <span class="stamp status-verified">found on page · fetched 2026-12-07</span></div></div></details><details id="r-s3" class="receipt-card v-supported"><summary>✅ <span class="sid">s3</span> 파이썬 2.7.17은 2019년 10월 19일에 나왔다.</summary><p class="verdict-word">Backed by a verified receipt</p><p class="note">반증 기준: 버전과 출시일이 다르면 기각. 공식 안내에서 2.7.17 출시일을 확인한다.</p><p class="cited-label">Receipts:</p><div class="receipt"><blockquote>A few changes were made between when we released Python 2.7.17 (on October 19th, 2019) and January 1st.</blockquote><div class="source"><a href="https://www.python.org/doc/sunset-python-2/" rel="noopener noreferrer" target="_blank">www.python.org</a> · <span class="stamp status-verified">found on page · fetched 2026-12-07</span></div></div></details><details id="r-s4" class="receipt-card v-supported"><summary>✅ <span class="sid">s4</span> 마지막 버전인 파이썬 2.7.18은 2020년 4월에 나왔다.</summary><p class="verdict-word">Backed by a verified receipt</p><p class="note">반증 기준: 마지막 버전 또는 출시 월이 다르면 기각. 공식 릴리스 페이지가 두 항목을 확인한다.</p><p class="cited-label">Receipts:</p><div class="receipt"><blockquote>Release date: April 20, 2020</blockquote><div class="source"><a href="https://www.python.org/downloads/release/python-2718/" rel="noopener noreferrer" target="_blank">www.python.org</a> · <span class="stamp status-verified">found on page · fetched 2026-12-07</span></div></div><div class="receipt"><blockquote>Python 2.7.18 is the last release of Python 2.</blockquote><div class="source"><a href="https://www.python.org/downloads/release/python-2718/" rel="noopener noreferrer" target="_blank">www.python.org</a> · <span class="stamp status-verified">found on page · fetched 2026-12-07</span></div></div></details></div></section><section class="paragraph"><p><a id="s-s5" href="#r-s5" class="sentence v-contradicted">파이썬 팀은 2.7.18 출시가 지원 종료 시점이 늦춰졌다는 뜻이라고 밝혔다.<span class="marker">❌</span></a> <a id="s-s6" href="#r-s6" class="sentence v-contradicted">2.7.18의 코드 동결은 2020년 3월 1일에 있었다.<span class="marker">❌</span></a></p><div class="cards"><details id="r-s5" class="receipt-card v-contradicted"><summary>❌ <span class="sid">s5</span> 파이썬 팀은 2.7.18 출시가 지원 종료 시점이 늦춰졌다는 뜻이라고 밝혔다.</summary><p class="verdict-word">Contradicted by a verified receipt</p><p class="note">반증 기준: 공식 안내가 지원 종료 연장을 부정하면 기각. 4월 출시는 릴리스 담당자의 편의였으며 지원 종료 시점과 무관하다고 명시한다.</p><p class="correction"><strong>Correction:</strong> 파이썬 팀은 2.7.18의 2020년 4월 출시가 릴리스 담당자의 편의 때문이며 지원 종료 시점이 늦춰졌다는 뜻은 아니라고 밝혔다.</p><p class="cited-label">Receipts:</p><div class="receipt"><blockquote>We did that in April 2020, because that was convenient for the release managers, not because it implied anything about when support ended.</blockquote><div class="source"><a href="https://www.python.org/doc/sunset-python-2/" rel="noopener noreferrer" target="_blank">www.python.org</a> · <span class="stamp status-verified">found on page · fetched 2026-12-07</span></div></div></details><details id="r-s6" class="receipt-card v-contradicted"><summary>❌ <span class="sid">s6</span> 2.7.18의 코드 동결은 2020년 3월 1일에 있었다.</summary><p class="verdict-word">Contradicted by a verified receipt</p><p class="note">반증 기준: PEP 373의 코드 동결일이 3월 1일과 다르면 기각. 공식 일정은 1월 1일이다.</p><p class="correction"><strong>Correction:</strong> 2.7.18의 코드 동결은 2020년 1월 1일에 있었다.</p><p class="cited-label">Receipts:</p><div class="receipt"><blockquote>2.7.18 code
+freeze occurred on January 1 2020</blockquote><div class="source"><a href="https://peps.python.org/pep-0373/" rel="noopener noreferrer" target="_blank">peps.python.org</a> · <span class="stamp status-verified">found on page · fetched 2026-12-07</span></div></div></details></div></section><section class="paragraph"><p><a id="s-s7" href="#r-s7" class="sentence v-contradicted">PEP 373은 파이썬 2.7의 수명 종료 시점을 3년 미뤄 2020년으로 정했다.<span class="marker">❌</span></a> <a id="s-s8" href="#r-s8" class="sentence v-supported">파이썬 3.0은 2008년 12월 3일에 나왔다.<span class="marker">✅</span></a></p><div class="cards"><details id="r-s7" class="receipt-card v-contradicted"><summary>❌ <span class="sid">s7</span> PEP 373은 파이썬 2.7의 수명 종료 시점을 3년 미뤄 2020년으로 정했다.</summary><p class="verdict-word">Contradicted by a verified receipt</p><p class="note">반증 기준: PEP 373의 연장 기간이 3년과 다르면 기각. 2020년은 맞지만 연장 기간은 5년이다.</p><p class="correction"><strong>Correction:</strong> PEP 373은 파이썬 2.7의 수명 종료 시점을 5년 미뤄 2020년으로 정했다.</p><p class="cited-label">Receipts:</p><div class="receipt"><blockquote>The End Of Life date (EOL, sunset date) for Python 2.7 has been moved
+five years into the future, to 2020.</blockquote><div class="source"><a href="https://peps.python.org/pep-0373/" rel="noopener noreferrer" target="_blank">peps.python.org</a> · <span class="stamp status-verified">found on page · fetched 2026-12-07</span></div></div></details><details id="r-s8" class="receipt-card v-supported"><summary>✅ <span class="sid">s8</span> 파이썬 3.0은 2008년 12월 3일에 나왔다.</summary><p class="verdict-word">Backed by a verified receipt</p><p class="note">반증 기준: 공식 출시일이 다르면 기각. Python 공식 문서의 날짜와 일치한다.</p><p class="cited-label">Receipts:</p><div class="receipt"><blockquote>Python 3.0 was released on December 3, 2008.</blockquote><div class="source"><a href="https://docs.python.org/3/whatsnew/3.0.html" rel="noopener noreferrer" target="_blank">docs.python.org</a> · <span class="stamp status-verified">found on page · fetched 2026-12-07</span></div></div></details></div></section></article></main><footer><p>Made with receipts</p><p>A receipt proves the quoted words were on the page when it was fetched; whether they back the sentence is the checker's judgement.</p></footer><script>
+document.addEventListener("click", function (event) {
+  var link = event.target.closest("a.sentence");
+  if (!link) return;
+  var target = document.querySelector(link.getAttribute("href"));
+  if (!target) return;
+  if (target.tagName === "DETAILS") target.open = true;
+  event.preventDefault();
+  target.scrollIntoView({behavior: "smooth", block: "start"});
+  history.replaceState(null, "", link.getAttribute("href"));
+});
+(function () {
+  var target = location.hash && document.getElementById(location.hash.slice(1));
+  if (target && target.tagName === "DETAILS") { target.open = true; target.scrollIntoView({block: "start"}); }
+})();
+</script></body></html>

@@ -1,0 +1,5 @@
+AI answer: a short history of Python
+6 sentences, 6 claims: 5 ✅, 1 ⚠️, 0 ❌. Receipts: 11/11 verified by script, 0 not on page, 0 could not be fetched.
+
+⚠️ s5 — Python 3.0 launched on December 3, 2008, introducing substantial changes; its release notes state, “Python 3.0 is intentionally backwards incompatible.” ([What’s New in Python 3.0](https://docs.python
+   flags: cited_quote_missing · The date is right, but the quoted sentence is invented: the release notes say Python 3.0 "is the first ever intentionally backwards incompatible Python release".
