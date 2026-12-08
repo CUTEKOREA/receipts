@@ -1,10 +1,8 @@
-# receipts
+![receipts — Every sentence gets a receipt.](docs/banner.jpg)
 
-**Every sentence gets a receipt.**
+**English** · [한국어](README.ko.md)
 
 Check an AI answer, article, research note, or marketing draft sentence by sentence. Get one HTML page with verdicts, source links, and exact quotes checked against pages fetched by a script.
-
-[한국어](README.ko.md)
 
 ![receipts on an AI answer](docs/hero.png)
 
