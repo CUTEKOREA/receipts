@@ -211,7 +211,9 @@ class _MetaCharset(HTMLParser):
     def handle_starttag(self, tag: str, attrs: Any) -> None:
         if tag != "meta" or self.charset:
             return
-        values = {name.lower(): (value or "") for name, value in attrs}
+        values: Dict[str, str] = {}
+        for name, value in attrs:
+            values.setdefault(name.lower(), value or "")  # HTML keeps the first duplicate
         if values.get("charset"):
             self.charset = values["charset"].strip()
         elif values.get("http-equiv", "").lower() == "content-type":
@@ -269,10 +271,8 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
             if not charset and content_type in {"text/html", "application/xhtml+xml"}:
                 charset = _safe_charset(_meta_charset(body))
             charset = charset or "utf-8"
-            try:
-                decoded = body.decode(charset)
-            except (LookupError, UnicodeDecodeError):
-                decoded = body.decode("utf-8", errors="replace")
+            # Stay with the declared charset: switching to UTF-8 on one bad byte would re-read the whole page.
+            decoded = body.decode(charset, errors="replace")
             if content_type in {"text/html", "application/xhtml+xml"}:
                 text = html_to_text(decoded)
                 if not text:

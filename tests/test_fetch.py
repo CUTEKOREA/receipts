@@ -138,6 +138,26 @@ class FetchTests(unittest.TestCase):
         result = fetch_url(self.base + "/hebrew.html")
         self.assertIn("זהו ציטוט אמיתי", result.text)
 
+    def test_first_duplicate_charset_attribute_wins(self):
+        result = fetch_url(self.base + "/dup-charset.html")
+        self.assertIn("The café serves", result.text)
+
+    def test_bad_byte_does_not_switch_to_utf8(self):
+        from receipts_lib import match_quote
+        body = b"The caf\xc3\xa9 serves delicious coffee every morning.\x81"
+        self.assertNotIn("café", body.decode("windows-1252", errors="replace"))
+        import unittest.mock as mock, io
+        class Response(io.BytesIO):
+            headers = __import__("email.message", fromlist=["Message"]).Message()
+            def geturl(self): return "https://example.test/"
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        response = Response(body)
+        response.headers["Content-Type"] = "text/plain; charset=windows-1252"
+        with mock.patch("urllib.request.urlopen", return_value=response):
+            result = fetch_url("https://example.test/")
+        self.assertEqual(match_quote("The café serves delicious coffee every morning.", result.text), "not_found")
+
 
 if __name__ == "__main__":
     unittest.main()
