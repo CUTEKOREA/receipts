@@ -48,6 +48,7 @@ CAPITAL_WORD_RE = re.compile(r"\b[A-Z][A-Za-z]*(?:['-][A-Za-z]+)?\b")
 LIST_RE = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s+")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+LINE_END_CHARS = set(".!?。！？)]\"”’」』")
 
 
 def _trim_span(text: str, start: int, end: int) -> Tuple[int, int]:
@@ -165,6 +166,15 @@ def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
         if index + 1 == len(value) or value[index + 1].isspace():
             boundaries.append(index + 1)
 
+    # A single newline ends a sentence when the line before it already looks finished
+    # (terminal punctuation or a closing bracket/quote, e.g. a trailing citation).
+    for index, character in enumerate(value):
+        if character == "\n" and index not in protected:
+            before = value[:index].rstrip()
+            if before and before[-1] in LINE_END_CHARS:
+                boundaries.append(index)
+    boundaries = sorted(set(boundaries))
+
     spans = []
     cursor = 0
     for boundary in boundaries:
@@ -175,7 +185,27 @@ def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
     local_start, local_end = _trim_span(value, cursor, len(value))
     if local_start < local_end:
         spans.append((start + local_start, start + local_end))
-    return spans
+    return _attach_citation_tails(text, spans)
+
+
+def is_citation_only(segment: str) -> bool:
+    """True when a segment holds nothing but links, URLs, quotes and punctuation."""
+    rest = MARKDOWN_LINK_RE.sub(" ", segment)
+    rest = URL_RE.sub(" ", rest)
+    had_link = rest != segment
+    for pattern in INLINE_QUOTE_PATTERNS:
+        rest = pattern.sub(" ", rest)
+    return had_link and not rest.strip(" \t\r\n()[]:;,.-–—")
+
+
+def _attach_citation_tails(text: str, spans: List[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    merged: List[Tuple[int, int]] = []
+    for span in spans:
+        if merged and is_citation_only(text[span[0]:span[1]]):
+            merged[-1] = (merged[-1][0], span[1])
+        else:
+            merged.append(span)
+    return merged
 
 
 def find_citations(sentence: str) -> List[Dict[str, str]]:

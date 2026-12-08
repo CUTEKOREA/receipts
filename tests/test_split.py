@@ -94,6 +94,26 @@ print("This code. is ignored.")
         document = splitter.split_document("---\ntitle: unfinished\nBody.", "draft.md")
         self.assertEqual(document["sentences"], [])
 
+    def test_trailing_citation_attaches_to_previous_sentence(self):
+        text = ('Python 개발을 시작했습니다. ([Python FAQ](https://docs.python.org/3/faq/): "during the Christmas holidays in 1989")\n'
+                '다음 문장입니다. [참고: KTX](https://en.wikipedia.org/wiki/KTX)\n'
+                '마지막 문장입니다. [A](https://a.example/x), [B](https://b.example/y)\n')
+        sentences = splitter.split_document(text, "t.md")["sentences"]
+        self.assertEqual(len(sentences), 3)
+        self.assertEqual(sentences[0]["inline_quotes"], ["during the Christmas holidays in 1989"])
+        self.assertEqual([len(s["cited"]) for s in sentences], [1, 1, 2])
+        for s in sentences:
+            self.assertEqual(text[s["start"]:s["end"]], s["text"])
+
+    def test_single_newline_after_terminal_punctuation_splits(self):
+        text = "First line ends here.\nSecond line has no period\nbut wraps on.\nThird."
+        texts = [s["text"] for s in splitter.split_document(text, "t.md")["sentences"]]
+        self.assertEqual(texts, ["First line ends here.", "Second line has no period\nbut wraps on.", "Third."])
+
+    def test_link_in_middle_is_not_a_citation_tail(self):
+        text = "See [docs](https://x.example/a) for more. It works."
+        self.assertEqual(len(splitter.split_document(text, "t.md")["sentences"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
