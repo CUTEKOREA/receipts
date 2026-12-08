@@ -366,14 +366,16 @@ def archive_url(url: str, timeout: int = 90) -> Tuple[Optional[str], Optional[st
 
 
 # SSRF guard. Receipt URLs come from text the agent read, so a hostile draft could point verify.py at
-# cloud metadata (169.254.169.254) or an intranet admin page. Every connection, the first and each
-# redirect hop, resolves the host once, refuses non-public addresses, and connects to the vetted IP, so
-# a second DNS answer cannot swap in an internal one between check and connect.
-# shortcut: behind an HTTP(S) proxy the check sees the proxy's address, not the target's, and a proxy on
-# localhost is refused; set RECEIPTS_ALLOW_PRIVATE_HOSTS=1 there (it turns the guard off), or fetch
-# without the proxy. Upgrade by resolving the target too if proxies matter.
-# shortcut: NAT64 (64:ff9b::/96) and 6to4 addresses are not decoded to the IPv4 behind them; a network
-# that routes those to internal hosts needs that check added.
+# cloud metadata (169.254.169.254) or an intranet admin page. Every hop (the first request and each
+# redirect) checks the target host:
+# - direct: the connection resolves the host once, refuses non-public addresses, and connects to the
+#   vetted IP, so a second DNS answer cannot swap in an internal one between check and connect;
+# - through an HTTP(S) proxy (http_proxy/https_proxy env): the target host is resolved and checked
+#   before the request goes to the proxy, and the proxy itself (the user's own setting) is trusted.
+# shortcut: behind a proxy the proxy resolves the host again, so DNS rebinding between our check and
+# the proxy's lookup is not stopped (the IP cannot be pinned: the proxy needs the name for TLS and Host).
+# A host this machine cannot resolve is passed to the proxy unchecked (split-horizon DNS behind
+# corporate proxies). Fix both by fetching without a proxy.
 ALLOW_PRIVATE_ENV = "RECEIPTS_ALLOW_PRIVATE_HOSTS"
 
 
@@ -383,14 +385,63 @@ def blocked_address(address: str) -> Optional[str]:
         ip = ipaddress.ip_address(address.split("%", 1)[0])
     except ValueError:
         return "not an IP address"
-    if ip.version == 6 and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
+    embedded = _embedded_ipv4(ip)
+    if embedded:
+        # A transition address reaches the IPv4 inside it, so that IPv4 decides.
+        kind, inner = embedded
+        reason = blocked_address(str(inner))
+        return "{} ({} of {})".format(reason, kind, inner) if reason else None
     for name, test in (("loopback", ip.is_loopback), ("link-local", ip.is_link_local),
                        ("unspecified", ip.is_unspecified), ("multicast", ip.is_multicast),
                        ("reserved", ip.is_reserved), ("private network", ip.is_private)):
         if test:
             return name
     return None if ip.is_global else "not a public address"
+
+
+NAT64_NETWORKS = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64:ff9b:1::/48"))
+
+
+def _embedded_ipv4(ip: Any) -> Optional[Tuple[str, Any]]:
+    """(kind, IPv4) for IPv4-mapped, NAT64, 6to4 and Teredo (client) addresses, else None."""
+    if ip.version != 6:
+        return None
+    if ip.ipv4_mapped:
+        return "IPv4-mapped", ip.ipv4_mapped
+    if any(ip in network for network in NAT64_NETWORKS):
+        return "NAT64", ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    if ip.sixtofour:
+        return "6to4", ip.sixtofour
+    if ip.teredo:
+        return "Teredo", ip.teredo[1]
+    return None
+
+
+def check_host(host: Optional[str]) -> Optional[str]:
+    """"blocked: …" when a host is or resolves to a non-public address; None when allowed or unresolvable."""
+    if _guard_off() or not host:
+        return None
+    if _literal_block(host):
+        return "blocked: {} ({})".format(host, _literal_block(host))
+    try:
+        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except (socket.gaierror, UnicodeError):
+        return None
+    for info in infos:
+        reason = blocked_address(info[4][0])
+        if reason:
+            return "blocked: {} resolves to {} ({})".format(host, info[4][0], reason)
+    return None
+
+
+def _open_hop(handler: Any, guarded_class: Any, plain_class: Any, req: Any, kwargs: Any) -> Any:
+    proxied = req.has_proxy() or bool(getattr(req, "_tunnel_host", None))
+    if not proxied:
+        return urllib.request.AbstractHTTPHandler.do_open(handler, guarded_class, req, **kwargs)
+    reason = check_host(urllib.parse.urlsplit(req.full_url).hostname)
+    if reason:
+        raise urllib.error.URLError(reason)
+    return urllib.request.AbstractHTTPHandler.do_open(handler, plain_class, req, **kwargs)
 
 
 def _guard_off() -> bool:
@@ -429,12 +480,12 @@ class _GuardedHTTPSConnection(http.client.HTTPSConnection):
 
 class _GuardedHTTPHandler(urllib.request.HTTPHandler):
     def do_open(self, http_class: Any, req: Any, **kwargs: Any) -> Any:
-        return super().do_open(_GuardedHTTPConnection, req, **kwargs)
+        return _open_hop(self, _GuardedHTTPConnection, http.client.HTTPConnection, req, kwargs)
 
 
 class _GuardedHTTPSHandler(urllib.request.HTTPSHandler):
     def do_open(self, http_class: Any, req: Any, **kwargs: Any) -> Any:
-        return super().do_open(_GuardedHTTPSConnection, req, **kwargs)
+        return _open_hop(self, _GuardedHTTPSConnection, http.client.HTTPSConnection, req, kwargs)
 
 
 class _GuardedRedirectHandler(urllib.request.HTTPRedirectHandler):

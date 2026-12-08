@@ -380,7 +380,13 @@ class SSRFGuardTests(unittest.TestCase):
         cases = {"127.0.0.1": "loopback", "::1": "loopback", "10.1.2.3": "private network",
                  "192.168.0.1": "private network", "172.16.5.5": "private network",
                  "169.254.169.254": "link-local", "fe80::1": "link-local",
-                 "::ffff:127.0.0.1": "loopback", "::ffff:169.254.169.254": "link-local",
+                 "::ffff:127.0.0.1": "loopback (IPv4-mapped of 127.0.0.1)",
+                 "::ffff:169.254.169.254": "link-local (IPv4-mapped of 169.254.169.254)",
+                 "64:ff9b::a9fe:a9fe": "link-local (NAT64 of 169.254.169.254)",
+                 "64:ff9b:1::a00:1": "private network (NAT64 of 10.0.0.1)",
+                 "2002:7f00:1::1": "loopback (6to4 of 127.0.0.1)",
+                 "2001:0:4136:e378:8000:63bf:f5ff:fffe": "private network (Teredo of 10.0.0.1)",
+                 "64:ff9b::808:808": None, "2002:808:808::1": None,
                  "0.0.0.0": "unspecified", "240.0.0.1": "reserved", "100.64.0.1": "not a public address",
                  "8.8.8.8": None, "2001:4860:4860::8888": None}
         for address, reason in cases.items():
@@ -456,6 +462,87 @@ class SSRFGuardTests(unittest.TestCase):
         self.assertIn("blocked: redirect to unsupported scheme ftp", ftp.detail)
         for result in (metadata, internal, ftp):
             self.assertEqual(result.status, "fetch_failed")
+
+
+
+class FakeProxy(http.server.BaseHTTPRequestHandler):
+    seen = []
+
+    def log_message(self, format, *args):
+        pass
+
+    def do_GET(self):
+        FakeProxy.seen.append(self.path)  # a proxy gets the absolute URL
+        if "redirect" in self.path:
+            self.send_response(302)
+            self.send_header("Location", "http://internal.test/admin")
+            self.end_headers()
+            return
+        body = b"Proxied page text long enough to read as a real source page."
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+class ProxyGuardTests(unittest.TestCase):
+    """Behind a proxy the target host is resolved and checked here; the proxy itself is trusted."""
+
+    def setUp(self):
+        import receipts_lib
+        import socket as socket_module
+        import urllib.request
+
+        env = mock.patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("RECEIPTS_ALLOW_PRIVATE_HOSTS", None)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeProxy)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        FakeProxy.seen = []
+        proxy = "http://127.0.0.1:{}".format(server.server_port)
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({"http": proxy}), receipts_lib._GuardedHTTPHandler,
+            receipts_lib._GuardedHTTPSHandler, receipts_lib._GuardedRedirectHandler)
+        real = socket_module.getaddrinfo
+        names = {"public.test": "93.184.216.34", "metadata.test": "169.254.169.254", "internal.test": "10.0.0.5"}
+
+        def resolve(host, port, *args, **kwargs):
+            if host in names:
+                return [(2, 1, 6, "", (names[host], port or 0))]
+            if host.endswith(".invalid"):
+                raise socket_module.gaierror("no such name")
+            return real(host, port, *args, **kwargs)
+
+        for patcher in (mock.patch.object(receipts_lib, "_OPENER", opener),
+                        mock.patch("socket.getaddrinfo", side_effect=resolve)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_public_target_goes_through_loopback_proxy(self):
+        result = fetch_url("http://public.test/page")
+        self.assertTrue(result.ok, result.detail)
+        self.assertEqual(FakeProxy.seen, ["http://public.test/page"])
+
+    def test_internal_target_blocked_before_the_proxy(self):
+        result = fetch_url("http://metadata.test/latest/meta-data/")
+        self.assertEqual(result.status, "fetch_failed")
+        self.assertIn("blocked: metadata.test resolves to 169.254.169.254 (link-local)", result.detail)
+        self.assertEqual(FakeProxy.seen, [])
+        literal = fetch_url("http://[64:ff9b::a9fe:a9fe]/")
+        self.assertIn("NAT64 of 169.254.169.254", literal.detail)
+
+    def test_redirect_through_proxy_checked(self):
+        result = fetch_url("http://public.test/redirect")
+        self.assertIn("blocked: internal.test resolves to 10.0.0.5 (private network)", result.detail)
+        self.assertEqual(FakeProxy.seen, ["http://public.test/redirect"])
+
+    def test_unresolvable_host_left_to_the_proxy(self):
+        # Documented limit: split-horizon names only the proxy can resolve are not checked here.
+        self.assertTrue(fetch_url("http://intranet.invalid/").ok)
 
 
 if __name__ == "__main__":
