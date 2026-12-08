@@ -53,7 +53,7 @@ fact-check draft.md with receipts
 
 Open `receipts-out/receipts.html`. Each sentence gets a verdict; its source quote is one click away, and "show on page" opens the source scrolled to the quote. The skill flags the text without rewriting it.
 
-For a pull-request comment or a chat message, `render.py receipts.json --format md` prints a short Markdown summary (one row per sentence, then the sentences that need attention); `--format json` prints the same as JSON for CI. `verify.py` exit codes are unchanged, and `.github/workflows/test.yml` runs the tests and evals on every push and pull request.
+For a pull-request comment or a chat message, `render.py receipts.json --format md` prints a short Markdown summary (one row per sentence, then the sentences that need attention); `--format json` prints the same as JSON for CI. `verify.py` exit codes are unchanged, and `.github/workflows/test.yml` runs the tests and evals on every push and pull request, in `python:3.9-slim` and `python:3.13-slim` containers, with and without pypdf.
 
 ## How a receipt works
 
@@ -160,7 +160,6 @@ Comparison recorded on **2026-12-07**; star counts are from the GitHub API on th
 - `fetch.py` prints a `WARNING:` for short pages that look like a bot check or login wall and for JSON with no results. It is a heuristic: it can miss a block page and can flag a short real page.
 - The SSRF guard refuses loopback, private, link-local (cloud metadata such as 169.254.169.254) and reserved addresses, also inside IPv4-mapped, NAT64, 6to4 and Teredo addresses, on every hop. Direct connections go to the address it checked, so DNS rebinding cannot slip in. Through an HTTP(S) proxy the target is resolved and checked before the request leaves, but the proxy resolves it again (the address cannot be pinned through a proxy), and a name only the proxy can resolve is passed on unchecked. `RECEIPTS_ALLOW_PRIVATE_HOSTS=1` turns the guard off (for intranet sources you mean to check).
 - Page wording comes in English, Korean, Japanese and Chinese (Simplified). Other languages, Traditional Chinese included, get English wording marked `lang="en"`; the page language is guessed only for Korean, Japanese and Chinese, so give other texts a `language` field. Details from `verify.py` (`HTTP 403`, `blocked: …`) stay in English, and `--format md|json` summaries are English.
-- The CI workflow (`.github/workflows/test.yml`) has only been checked locally: its YAML parsed, and its exact commands run on a clean copy of the committed tree in fresh virtual environments for Python 3.9 and 3.13, with and without pypdf, on macOS (no `act` or Docker was available). Its first run on GitHub's Ubuntu runners happens after a push.
 - Verification applies to the page fetched on the day of the run. Pages can change.
 
 ## License

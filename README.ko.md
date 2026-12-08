@@ -53,7 +53,7 @@ fact-check draft.md with receipts
 
 결과는 `receipts-out/receipts.html`에서 확인합니다. 문장마다 판정이 붙고, 클릭하면 출처의 인용문을 볼 수 있고, 「show on page」를 누르면 원문이 그 인용 위치로 열립니다. 원문은 고치지 않고 확인할 부분을 표시합니다.
 
-PR 코멘트나 메신저에 붙일 때는 `render.py receipts.json --format md`로 짧은 Markdown 요약(문장별 판정 한 줄, 이어서 확인할 문장 목록)을 출력합니다. `--format json`은 같은 내용을 CI용 JSON으로 냅니다. `verify.py` 종료 코드는 그대로이며, `.github/workflows/test.yml`이 push와 PR마다 시험과 평가를 돌립니다.
+PR 코멘트나 메신저에 붙일 때는 `render.py receipts.json --format md`로 짧은 Markdown 요약(문장별 판정 한 줄, 이어서 확인할 문장 목록)을 출력합니다. `--format json`은 같은 내용을 CI용 JSON으로 냅니다. `verify.py` 종료 코드는 그대로이며, `.github/workflows/test.yml`이 push와 PR마다 `python:3.9-slim`·`python:3.13-slim` 컨테이너에서 pypdf 있음·없음으로 시험과 평가를 돌립니다.
 
 ## 근거를 확인하는 과정
 
@@ -160,7 +160,6 @@ python3 evals/score.py
 - `fetch.py`는 봇 확인·로그인 화면처럼 보이는 짧은 페이지와 결과가 비어 있는 JSON에 `WARNING:`을 출력합니다. 휴리스틱이라 차단 페이지를 놓치거나 짧은 실제 페이지를 잘못 표시할 수 있습니다.
 - SSRF 가드는 모든 단계에서 루프백·사설망·링크로컬(169.254.169.254 같은 클라우드 메타데이터)·예약 주소를 막고, IPv4-mapped·NAT64·6to4·Teredo 주소 안에 든 IPv4에도 같은 규칙을 씁니다. 직접 연결은 검사한 그 주소로 이어 DNS rebinding이 끼어들 수 없습니다. HTTP(S) 프록시를 쓰면 요청을 보내기 전에 목적지를 해석해 검사하지만, 프록시가 다시 해석하므로 주소를 고정할 수 없고, 프록시만 해석할 수 있는 이름은 검사 없이 넘어갑니다. `RECEIPTS_ALLOW_PRIVATE_HOSTS=1`로 끌 수 있습니다(사내 문서를 일부러 검사할 때).
 - 화면 문구는 영어·한국어·일본어·중국어(간체)로 나옵니다. 그 밖의 언어(번체 중국어 포함)는 `lang="en"`을 단 영어 문구입니다. 페이지 언어는 한국어·일본어·중국어만 추정하므로 다른 언어 글에는 `language` 필드를 주세요. `verify.py`가 적는 세부 사유(`HTTP 403`, `blocked: …`)와 `--format md|json` 요약은 영어입니다.
-- CI 워크플로(`.github/workflows/test.yml`)는 로컬에서만 확인했습니다. YAML을 읽어 구조를 보고, 커밋된 트리의 깨끗한 사본에서 Python 3.9·3.13, pypdf 있음·없음 네 경우를 새 가상환경으로 같은 명령 그대로 macOS에서 돌렸습니다(`act`·Docker 없음). GitHub Ubuntu 러너에서의 첫 실행은 push 뒤입니다.
 - 판정은 실행 당일 받은 페이지를 기준으로 합니다. 이후 페이지가 바뀔 수 있습니다.
 
 ## 라이선스
