@@ -1,0 +1,166 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "evals/live10/cases/t06/input.md",
+    "title": "input.md",
+    "chars": 341,
+    "sha256": "63f1cb5a21753be9bf2bcfe58a4cb60db7f1a7e145b2db0999380725243d06b7"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 112,
+      "text": "Apple reported total net sales of $383.3 billion for fiscal year 2023, down about 3 percent from the prior year.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.apple.com/newsroom/pdfs/fy2023-q4/FY23_Q4_Consolidated_Financial_Statements.pdf",
+          "quote": "Total  net  sal es (1)  89,498    90,146    383,285    394,328",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/07caefe8694c.txt",
+          "fetched_at": "2026-12-07T13:51:00Z",
+          "detail": null
+        }
+      ],
+      "note": "FY2023 383,285M vs FY2022 394,328M = -2.8%."
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 113,
+      "end": 163,
+      "text": "iPhone accounted for $200.6 billion of that total.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.apple.com/newsroom/pdfs/fy2023-q4/FY23_Q4_Consolidated_Financial_Statements.pdf",
+          "quote": "iPhone /dollarsign 43,805   /dollarsign 42,626   /dollarsign 200,583   /dollarsign 205,489",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/07caefe8694c.txt",
+          "fetched_at": "2026-12-07T13:51:00Z",
+          "detail": null
+        }
+      ],
+      "note": "FY2023 iPhone net sales 200,583M."
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 164,
+      "end": 206,
+      "text": "Net income for the year was $99.8 billion.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "receipts": [
+        {
+          "url": "https://www.apple.com/newsroom/pdfs/fy2023-q4/FY23_Q4_Consolidated_Financial_Statements.pdf",
+          "quote": "Net income /dollarsign 22,956   /dollarsign 20,721   /dollarsign 96,995   /dollarsign 99,803",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/07caefe8694c.txt",
+          "fetched_at": "2026-12-07T13:51:00Z",
+          "detail": null
+        }
+      ],
+      "note": "$99.8B is FY2022 net income, not FY2023.",
+      "correction": "Net income for fiscal 2023 was $97.0 billion."
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 207,
+      "end": 266,
+      "text": "The company's fiscal year 2023 ended on September 30, 2023.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.apple.com/newsroom/2023/11/apple-reports-fourth-quarter-results/",
+          "quote": "financial results for its fiscal 2023 fourth quarter ended September 30, 2023.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/0a886e3f43ed.txt",
+          "fetched_at": "2026-12-07T13:51:00Z",
+          "detail": null
+        }
+      ],
+      "note": "The fiscal fourth quarter, and so the fiscal year, ended September 30, 2023."
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 267,
+      "end": 340,
+      "text": "Services revenue reached $85.2 billion, an all-time high for the segment.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.apple.com/newsroom/pdfs/fy2023-q4/FY23_Q4_Consolidated_Financial_Statements.pdf",
+          "quote": "Services  22,314    19,188    85,200    78,129",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/07caefe8694c.txt",
+          "fetched_at": "2026-12-07T13:51:00Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.apple.com/newsroom/2023/11/apple-reports-fourth-quarter-results/",
+          "quote": "an all-time revenue record in Services",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/0a886e3f43ed.txt",
+          "fetched_at": "2026-12-07T13:51:00Z",
+          "detail": null
+        }
+      ],
+      "note": "FY2023 Services 85,200M, above 78,129M. The record statement is dated to the Q4 release."
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 5,
+    "claims": 5,
+    "supported": 4,
+    "unsupported": 0,
+    "contradicted": 1,
+    "not_a_claim": 0,
+    "unchecked": 0,
+    "receipts": 6,
+    "verified": 6,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

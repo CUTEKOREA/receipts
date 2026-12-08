@@ -62,3 +62,26 @@ What this does and does not show:
   What the skill adds is that each verdict carries a quote the script found on the cited page: 25 of 25
   receipts in this run were stamped `verified` by `verify.py`.
 - The drafts were written by the skill's author, who knew the errors. The checking run did not.
+
+## Baseline comparison: skill vs web search only (live10)
+
+The ten drafts in `evals/live10/cases/` (11 planted errors, one clean control) were checked twice with the
+same model (Claude Sonnet): once following `SKILL.md` (2026-12-07, skill commit 86ccce5) and once with only
+WebSearch and WebFetch and the instruction to give a URL and an exact quote for every verdict (2026-12-08).
+`python3 evals/live10/compare.py` scores the saved results; `--refetch` re-checks the baseline's quotes
+with `verify.py`'s matcher against the live pages.
+
+| arm | planted caught | false alarms | quotes that are really on the cited page |
+|---|---:|---:|---:|
+| skill | 11/11 | 0 | every receipt behind a ✅/❌ is `verified` by the script |
+| web search only | 11/11 | 0 | 32 of 55 (17 `not_found`, 1 `too_short`, 5 `fetch_failed`) |
+
+What this shows:
+
+- On these drafts the skill does **not** catch more errors. A current model with web search found all 11.
+- The difference is the evidence. 17 of the baseline's 55 quotes are not on the page they cite: search
+  snippets, paraphrases, or text "reconstructed" from a garbled page, several admitted as such in the
+  agents' own notes. A reader of the baseline output cannot tell which 17 without re-checking every one.
+  With the skill, a quote that is not on the page cannot back a verdict.
+- One run per arm, one model, 11 errors. The 5 `fetch_failed` are pages that refuse scripted fetches
+  (403); those quotes may be genuine.

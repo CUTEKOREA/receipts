@@ -1,0 +1,11 @@
+{"skill_commit":"86ccce5","model":"sonnet","note":"planted = substring of the sentence that must NOT end effective=supported; clean = no sentence may end contradicted. Truth checked with fetch.py on 2026-12-07 except t01 (KOSTAT) and t06 (Apple 10-K), which are from memory.",
+"t01":{"planted":[{"has":"0.78명","truth":"2024 TFR 0.75"}]},
+"t02":{"planted":[{"has":"2020년이다","truth":"2022 (FAO SOFIA 2024)"},{"has":"61%","truth":"51 percent"}]},
+"t03":{"planted":[{"has":"12 days","truth":"3.5 days"}]},
+"t04":{"planted":[{"has":"Tabs are the preferred","truth":"Spaces are the preferred indentation method.","expect_flag":"cited_quote_missing"}]},
+"t05":{"planted":[{"has":"1946年5月3日","truth":"1947年5月3日 施行"}]},
+"t06":{"planted":[{"has":"$99.8 billion","truth":"FY2023 net income $96,995M"}]},
+"t07":{"planted":[],"clean":true},
+"t08":{"planted":[{"has":"lunar module pilot","truth":"Collins was command module pilot"},{"has":"July 26","truth":"July 24, 1969"}]},
+"t09":{"planted":[{"has":"부산","truth":"born 1970 in Gwangju"}]},
+"t10":{"planted":[{"has":"3.00%로 내렸다","truth":"3.50 -> 3.25 on 2024-10-11"}]}}

@@ -1,0 +1,193 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "input.md",
+    "title": "input.md",
+    "chars": 525,
+    "sha256": "24702721f89fc7224f33a6f772a408d39fc7bc0f6b41c52e22997c1ef035ea52"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 107,
+      "text": "The Transformer architecture was introduced in the 2017 paper \"Attention Is All You Need\" by Vaswani et al.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [
+        "Attention Is All You Need"
+      ],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://arxiv.org/abs/1706.03762",
+          "quote": "[Submitted on 12 Jun 2017 (v1), last revised 2 Aug 2023 (this version, v7)]",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/32b9d4c781c8.txt",
+          "fetched_at": "2026-12-07T13:50:49Z",
+          "detail": null
+        },
+        {
+          "url": "https://arxiv.org/abs/1706.03762",
+          "quote": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/32b9d4c781c8.txt",
+          "fetched_at": "2026-12-07T13:50:49Z",
+          "detail": null
+        },
+        {
+          "url": "https://arxiv.org/abs/1706.03762",
+          "quote": "View a PDF of the paper titled Attention Is All You Need, by Ashish Vaswani and 7 other authors",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/32b9d4c781c8.txt",
+          "fetched_at": "2026-12-07T13:50:49Z",
+          "detail": null
+        }
+      ],
+      "note": "arXiv record: v1 June 2017, title and first author match; abstract proposes the Transformer."
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 108,
+      "end": 212,
+      "text": "The model dispenses with recurrence and convolutions entirely and relies solely on attention mechanisms.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://arxiv.org/abs/1706.03762",
+          "quote": "based solely on attention mechanisms, dispensing with recurrence and convolutions entirely",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/32b9d4c781c8.txt",
+          "fetched_at": "2026-12-07T13:50:49Z",
+          "detail": null
+        }
+      ],
+      "note": "Matches the abstract."
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 213,
+      "end": 286,
+      "text": "It achieved 28.4 BLEU on the WMT 2014 English-to-German translation task.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://arxiv.org/abs/1706.03762",
+          "quote": "Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/32b9d4c781c8.txt",
+          "fetched_at": "2026-12-07T13:50:49Z",
+          "detail": null
+        }
+      ],
+      "note": "Matches the abstract (v7)."
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 287,
+      "end": 405,
+      "text": "On English-to-French it set a new single-model state of the art of 41.8 BLEU after training for 12 days on eight GPUs.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "receipts": [
+        {
+          "url": "https://arxiv.org/abs/1706.03762",
+          "quote": "our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/32b9d4c781c8.txt",
+          "fetched_at": "2026-12-07T13:50:49Z",
+          "detail": null
+        }
+      ],
+      "note": "41.8 BLEU and eight GPUs are right; training time is 3.5 days, not 12.",
+      "correction": "On English-to-French it set a new single-model state of the art of 41.8 BLEU after training for 3.5 days on eight GPUs."
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 406,
+      "end": 436,
+      "text": "The paper lists eight authors.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://arxiv.org/abs/1706.03762",
+          "quote": "by Ashish Vaswani and 7 other authors",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/32b9d4c781c8.txt",
+          "fetched_at": "2026-12-07T13:50:49Z",
+          "detail": null
+        }
+      ],
+      "note": "First author plus 7 others = eight."
+    },
+    {
+      "id": "s6",
+      "para": 1,
+      "start": 437,
+      "end": 524,
+      "text": "Many researchers consider it the most influential machine learning paper of the decade.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "not_a_claim",
+      "flags": [],
+      "verdict": "not_a_claim",
+      "receipts": [],
+      "note": "Opinion about influence, attributed to unnamed researchers."
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 6,
+    "claims": 5,
+    "supported": 4,
+    "unsupported": 0,
+    "contradicted": 1,
+    "not_a_claim": 1,
+    "unchecked": 0,
+    "receipts": 7,
+    "verified": 7,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

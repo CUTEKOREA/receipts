@@ -1,0 +1,211 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "input.md",
+    "title": "input.md",
+    "chars": 308,
+    "sha256": "a36400c08f02dd18062d5bec24708581d9b85cd67fe3727a77e40aa2a91621ce"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 16,
+      "text": "# 세계 수산·양식 생산 현황",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "not_a_claim",
+      "flags": [],
+      "verdict": "not_a_claim",
+      "receipts": [],
+      "note": "제목"
+    },
+    {
+      "id": "s2",
+      "para": 2,
+      "start": 18,
+      "end": 66,
+      "text": "FAO가 2024년에 낸 「세계 수산·양식 현황(SOFIA)」의 주요 수치를 정리했다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [
+        "세계 수산·양식 현황(SOFIA)"
+      ],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en",
+          "quote": "The 2024 edition of The State of World Fisheries and Aquaculture (SOFIA) said global fisheries and aquaculture production in 2022",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/0cd5a74e5883.txt",
+          "fetched_at": "2026-12-07T13:50:47Z",
+          "detail": null
+        }
+      ],
+      "note": "FAO 2024년 6월 보도자료가 SOFIA 2024를 명시"
+    },
+    {
+      "id": "s3",
+      "para": 3,
+      "start": 68,
+      "end": 112,
+      "text": "- 2022년 세계 수산·양식 생산량은 2억 2,320만 톤으로 역대 최고였다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en",
+          "quote": "global fisheries and aquaculture production in 2022 surged to 223.2 million tonnes",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/0cd5a74e5883.txt",
+          "fetched_at": "2026-12-07T13:50:47Z",
+          "detail": null
+        },
+        {
+          "url": "https://openknowledge.fao.org/server/api/core/bitstreams/1273bc36-339b-43d2-8163-af4d805f2ad2/content/sofia/2024/world-fisheries-aquaculture-production.html",
+          "quote": "Total production of algae, aquatic animals and aquatic products reached an all-time record of 223 million tonnes in 2022",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/3136c69c1a2d.txt",
+          "fetched_at": "2026-12-07T13:50:49Z",
+          "detail": null
+        }
+      ],
+      "note": "수치와 역대 최고 모두 확인"
+    },
+    {
+      "id": "s4",
+      "para": 4,
+      "start": 113,
+      "end": 156,
+      "text": "- 이 가운데 수산동물은 1억 8,540만 톤, 해조류는 3,780만 톤이다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en",
+          "quote": "Production comprised 185.4 million tonnes of aquatic animals and 37.8 million tonnes of algae.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/0cd5a74e5883.txt",
+          "fetched_at": "2026-12-07T13:50:47Z",
+          "detail": null
+        }
+      ],
+      "note": "두 수치 일치"
+    },
+    {
+      "id": "s5",
+      "para": 5,
+      "start": 157,
+      "end": 197,
+      "text": "- 양식이 수산동물 생산에서 어획을 처음으로 넘어선 해는 2020년이다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "receipts": [
+        {
+          "url": "https://openknowledge.fao.org/server/api/core/bitstreams/1273bc36-339b-43d2-8163-af4d805f2ad2/content/sofia/2024/world-fisheries-aquaculture-production.html",
+          "quote": "The year 2022 marked the first time in history that aquaculture production of aquatic animals surpassed capture fisheries production.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/3136c69c1a2d.txt",
+          "fetched_at": "2026-12-07T13:50:49Z",
+          "detail": null
+        }
+      ],
+      "note": "연도가 틀림(2020 → 2022)",
+      "correction": "양식이 수산동물 생산에서 어획을 처음 넘어선 해는 2022년이다."
+    },
+    {
+      "id": "s6",
+      "para": 6,
+      "start": 199,
+      "end": 274,
+      "text": "| 구분 | 2022년 생산량 |\n|---|---|\n| 양식 전체 | 1억 3,090만 톤 |\n| 양식 수산동물 | 9,440만 톤 |",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en",
+          "quote": "Global aquaculture production reached an unprecedented 130.9 million tonnes, of which 94.4 million tonnes are aquatic animals",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/0cd5a74e5883.txt",
+          "fetched_at": "2026-12-07T13:50:47Z",
+          "detail": null
+        }
+      ],
+      "note": "표의 두 값 일치"
+    },
+    {
+      "id": "s7",
+      "para": 7,
+      "start": 276,
+      "end": 307,
+      "text": "양식 수산동물은 전체 수산동물 생산의 61%를 차지했다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "receipts": [
+        {
+          "url": "https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en",
+          "quote": "94.4 million tonnes are aquatic animals, 51 percent of the total aquatic animal production.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/0cd5a74e5883.txt",
+          "fetched_at": "2026-12-07T13:50:47Z",
+          "detail": null
+        }
+      ],
+      "note": "비중이 틀림: 2022년 51%",
+      "correction": "2022년 양식 수산동물은 전체 수산동물 생산의 51%를 차지했다."
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 7,
+    "claims": 6,
+    "supported": 4,
+    "unsupported": 0,
+    "contradicted": 2,
+    "not_a_claim": 1,
+    "unchecked": 0,
+    "receipts": 7,
+    "verified": 7,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

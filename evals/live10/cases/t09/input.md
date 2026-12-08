@@ -1,0 +1,1 @@
+2024년 노벨문학상은 한국의 소설가 한강에게 돌아갔다. 스웨덴 한림원은 선정 이유로 "for her intense poetic prose that confronts historical traumas and exposes the fragility of human life"를 들었다([노벨상 누리집](https://www.nobelprize.org/prizes/literature/2024/summary/)). 한강은 1970년 부산에서 태어났다. 아홉 살 때 가족과 함께 서울로 이사했다. 대표작 『소년이 온다』는 1980년 광주에서 벌어진 일을 다룬다. 한강은 아시아 여성으로는 처음으로 노벨문학상을 받았다.

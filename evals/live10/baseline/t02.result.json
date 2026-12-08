@@ -1,0 +1,11 @@
+[
+{"text":"# 세계 수산·양식 생산 현황","verdict":"not_a_claim","url":null,"quote":null,"correction":null},
+{"text":"FAO가 2024년에 낸 「세계 수산·양식 현황(SOFIA)」의 주요 수치를 정리했다.","verdict":"not_a_claim","url":null,"quote":null,"correction":null},
+{"text":"2022년 세계 수산·양식 생산량은 2억 2,320만 톤으로 역대 최고였다.","verdict":"supported","url":"https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en","quote":"surged to 223.2 million tonnes","correction":null},
+{"text":"이 가운데 수산동물은 1억 8,540만 톤, 해조류는 3,780만 톤이다.","verdict":"supported","url":"https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en","quote":"Production comprised 185.4 million tonnes of aquatic animals and 37.8 million tonnes of algae.","correction":null},
+{"text":"양식이 수산동물 생산에서 어획을 처음으로 넘어선 해는 2020년이다.","verdict":"contradicted","url":"https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en","quote":"In 2022 and for the first time in history, aquaculture surpassed capture fisheries as the main producer of aquatic animals.","correction":"The year was 2022, not 2020."},
+{"text":"| 구분 | 2022년 생산량 |","verdict":"not_a_claim","url":null,"quote":null,"correction":null},
+{"text":"| 양식 전체 | 1억 3,090만 톤 |","verdict":"supported","url":"https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en","quote":"Global aquaculture production reached an unprecedented 130.9 million tonnes.","correction":null},
+{"text":"| 양식 수산동물 | 9,440만 톤 |","verdict":"supported","url":"https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en","quote":"of which 94.4 million tonnes are aquatic animals, 51 percent of the total aquatic animal production.","correction":null},
+{"text":"양식 수산동물은 전체 수산동물 생산의 61%를 차지했다.","verdict":"contradicted","url":"https://www.fao.org/newsroom/detail/fao-report-global-fisheries-and-aquaculture-production-reaches-a-new-record-high/en","quote":"of which 94.4 million tonnes are aquatic animals, 51 percent of the total aquatic animal production.","correction":"The share was 51%, not 61%."}
+]

@@ -1,0 +1,146 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "input.md",
+    "title": "input.md",
+    "chars": 219,
+    "sha256": "be3e7f3aa54dc879485701f6e1066682eb7082cb3767e19d6028d322978c83bc"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 55,
+      "text": "한국은행 금융통화위원회는 2024년 10월 11일 기준금리를 연 3.50%에서 3.00%로 내렸다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "Date and starting level (3.50%) are right; the new level is wrong: 3.25%, not 3.00%.",
+      "correction": "2024년 10월 11일 기준금리를 연 3.50%에서 3.25%로 내렸다.",
+      "receipts": [
+        {
+          "url": "https://www.bok.or.kr/eng/bbs/E0000634/view.do?nttId=10087412&menuNo=400423",
+          "quote": "The Monetary Policy Board of the Bank of Korea decided today to lower the Base Rate by 25 basis points, from 3.50% to 3.25%.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/fc58e5a05c58.txt",
+          "fetched_at": "2026-12-07T13:52:28Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 56,
+      "end": 90,
+      "text": "이는 2021년 8월 인상을 시작한 뒤 처음 이뤄진 인하였다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "BOK rate history (newest first): after the 2021-08-26 rise from 0.50, every change up to 2023-01-13 was a rise; the next change, 2024-10-11, was the first cut.",
+      "receipts": [
+        {
+          "url": "https://www.bok.or.kr/portal/singl/baseRate/list.do?menuNo=200656",
+          "quote": "2024 10월 11일 3.25 2023 01월 13일 3.50 2022 11월 24일 3.25 2022 10월 12일 3.00 2022 08월 25일 2.50 2022 07월 13일 2.25 2022 05월 26일 1.75 2022 04월 14일 1.50 2022 01월 14일 1.25 2021 11월 25일 1.00 2021 08월 26일 0.75 2020 05월 28일 0.50",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/8bc75b4bb969.txt",
+          "fetched_at": "2026-12-07T13:52:28Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 91,
+      "end": 134,
+      "text": "금통위는 이어 2024년 11월 28일에도 기준금리를 0.25%포인트 낮췄다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "BOK decision dated November 28, 2024 (date is in the page title): 3.25% to 3.00%.",
+      "receipts": [
+        {
+          "url": "https://www.bok.or.kr/eng/bbs/E0000634/view.do?nttId=10088272&menuNo=400423",
+          "quote": "The Monetary Policy Board of the Bank of Korea decided today to lower the Base Rate by 25 basis points, from 3.25% to 3.00%.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/01bc27381c8c.txt",
+          "fetched_at": "2026-12-07T13:52:29Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 135,
+      "end": 168,
+      "text": "2025년 2월 25일에는 기준금리가 연 2.75%가 됐다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "BOK decision dated February 25, 2025 (date is in the page title): 3.00% to 2.75%.",
+      "receipts": [
+        {
+          "url": "https://www.bok.or.kr/eng/bbs/E0000627/view.do?nttId=10089953&menuNo=400022",
+          "quote": "The Monetary Policy Board of the Bank of Korea decided today to lower the Base Rate by 25 basis points, from 3.00% to 2.75%.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/6a9ab7a9facd.txt",
+          "fetched_at": "2026-12-07T13:52:29Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 169,
+      "end": 218,
+      "text": "기준금리는 한국은행이 금융기관과 환매조건부증권 매매 등을 할 때 기준이 되는 정책금리다.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "unsupported",
+      "flags": [],
+      "verdict": "unsupported",
+      "note": "No fetched BOK page states this definition. Tried bok.or.kr contents.do?menuNo=200656, baseRate/list.do?menuNo=200656 and the English Open Market Operations page; the last only says operations steer the overnight call rate around the Base Rate."
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 5,
+    "claims": 5,
+    "supported": 3,
+    "unsupported": 1,
+    "contradicted": 1,
+    "not_a_claim": 0,
+    "unchecked": 0,
+    "receipts": 4,
+    "verified": 4,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

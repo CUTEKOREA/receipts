@@ -1,0 +1,517 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "evals/live10/cases/t08/input.md",
+    "title": "input.md",
+    "chars": 1188,
+    "sha256": "1f798bac131862524685f32611d1175e6723f95e2a0d98db1b6e1e3d662c3f48"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 59,
+      "text": "Apollo 11 was the first crewed mission to land on the Moon.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "NASA history: first human exploration of the Moon.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "ending the first human exploration of the Moon",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 60,
+      "end": 146,
+      "text": "It launched from Kennedy Space Center, Fla., on July 16, 1969, atop a Saturn V rocket.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Date and site, plus Saturn V.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "launched from Kennedy Space Center Launch Complex 39, Pad A",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "(09:32:00 a.m. EDT) on 16 July 1969.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "CSM electrical mate to Saturn V",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "launch vehicle was a Saturn V, designated SA-506",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 147,
+      "end": 235,
+      "text": "The crew consisted of Neil A. Armstrong, Edwin E. \"Buzz\" Aldrin Jr. and Michael Collins.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Three crew members named.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "carrying Commander Neil Armstrong, Command Module Pilot Michael Collins and Lunar Module Pilot Edwin “Buzz” Aldrin",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 236,
+      "end": 272,
+      "text": "Armstrong was the mission commander.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Armstrong listed as commander.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "carrying Commander Neil Armstrong, Command Module Pilot Michael Collins",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 273,
+      "end": 363,
+      "text": "Collins, the lunar module pilot, stayed in lunar orbit aboard the command module Columbia.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "Wrong role: Collins was command module pilot; Aldrin was lunar module pilot. Columbia/orbit part is not disputed.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "Command Module Pilot Michael Collins and Lunar Module Pilot Edwin “Buzz” Aldrin",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        }
+      ],
+      "correction": "Collins was the command module pilot; Aldrin was the lunar module pilot."
+    },
+    {
+      "id": "s6",
+      "para": 1,
+      "start": 364,
+      "end": 451,
+      "text": "The lunar module, named Eagle, touched down in the Sea of Tranquility on July 20, 1969.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Eagle, Sea of Tranquility; 20 July.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "the Eagle landed in the Sea of Tranquility",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "On July 20, Armstrong and Aldrin entered the LM again",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "para": 2,
+      "start": 453,
+      "end": 601,
+      "text": "Armstrong's first words from the surface were \"That's one small step for man, one giant leap for mankind.\" Aldrin joined him about 20 minutes later.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [
+        "That's one small step for man, one giant leap for mankind."
+      ],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Wording matches NASA History Series; NASA overview prints 'for a man'. Aldrin followed about 20 minutes later.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "one small step for man, one giant leap for mankind.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "About 20 minutes later, Aldrin followed him.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "para": 2,
+      "start": 602,
+      "end": 668,
+      "text": "The two astronauts spent approx. 2.5 hours outside the spacecraft.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "2 h 31 min 40 s outside.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "total time spent outside the LM was 2 hours 31 minutes 40 seconds",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s9",
+      "para": 2,
+      "start": 669,
+      "end": 692,
+      "text": "They collected 47.5 lb.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "47.51 lb. Splitter cut the sentence at 'lb.'.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "47.51 pounds (21.55 kg)",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s10",
+      "para": 2,
+      "start": 693,
+      "end": 744,
+      "text": "(21.5 kg) of lunar material to bring back to Earth.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Source gives 21.55 kg; 47.5 lb converts to 21.5 kg.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "47.51 pounds (21.55 kg)",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s11",
+      "para": 2,
+      "start": 745,
+      "end": 814,
+      "text": "They also left behind a U.S. flag and several scientific instruments.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Flag erected, experiments deployed; some items stated as left on the surface.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "the pair erected a three-by-five-foot United States flag",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "Aldrin deployed the Early Apollo Scientific Experiments Package",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "were left on the moon’s surface.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s12",
+      "para": 3,
+      "start": 816,
+      "end": 877,
+      "text": "The crew splashed down in the Pacific Ocean on July 26, 1969.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "Wrong date: splashdown was July 24, not July 26.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "Apollo 11 landed 13 degrees, 19 minutes north latitude and 169 degrees, nine minutes west longitude July 24, 1969.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        }
+      ],
+      "correction": "The crew splashed down in the Pacific Ocean on July 24, 1969."
+    },
+    {
+      "id": "s13",
+      "para": 3,
+      "start": 878,
+      "end": 933,
+      "text": "They were recovered by the aircraft carrier USS Hornet.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "Recovery ship USS Hornet.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "Recovery Ship: USS Hornet",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11a_Summary.htm",
+          "quote": "retrieved by helicopter and taken to the primary recovery ship",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/b3ffb2e444ab.txt",
+          "fetched_at": "2026-12-07T13:51:36Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s14",
+      "para": 3,
+      "start": 934,
+      "end": 984,
+      "text": "The mission lasted 8 days, 3 hours and 18 minutes.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "195:18:35.",
+      "receipts": [
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "Duration: 8 days, 3 hours, 18 min, 35 seconds",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s15",
+      "para": 3,
+      "start": 985,
+      "end": 1100,
+      "text": "It fulfilled the goal President John F. Kennedy set in 1961 of landing a man on the Moon before the decade was out.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "1961 Kennedy goal; landing was 1969.",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/humans-in-space/astronauts/excerpt-from-the-special-message-to-the-congress-on-urgent-national-needs/",
+          "quote": "before this decade is out, of landing a man on the moon and returning him safely to the earth",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/bee313a19994.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+          "quote": "complete a national goal set by President John F. Kennedy on May 25, 1961",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f866e038c881.txt",
+          "fetched_at": "2026-12-07T13:51:37Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s16",
+      "para": 3,
+      "start": 1101,
+      "end": 1187,
+      "text": "For many people it remains the greatest technological achievement of the 20th century.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "not_a_claim",
+      "flags": [],
+      "verdict": "not_a_claim",
+      "note": "Framing/opinion.",
+      "receipts": []
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 16,
+    "claims": 15,
+    "supported": 13,
+    "unsupported": 0,
+    "contradicted": 2,
+    "not_a_claim": 1,
+    "unchecked": 0,
+    "receipts": 24,
+    "verified": 24,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

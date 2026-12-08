@@ -1,0 +1,77 @@
+{
+ "t01": [
+  "not_found",
+  "not_found",
+  "verified",
+  "not_found"
+ ],
+ "t02": [
+  "verified",
+  "verified",
+  "verified",
+  "not_found",
+  "verified",
+  "verified"
+ ],
+ "t03": [
+  "not_found",
+  "verified",
+  "verified",
+  "verified",
+  "verified"
+ ],
+ "t04": [
+  "verified",
+  "verified",
+  "verified",
+  "verified"
+ ],
+ "t05": [
+  "not_found",
+  "not_found",
+  "not_found",
+  "verified",
+  "not_found"
+ ],
+ "t06": [
+  "fetch_failed",
+  "fetch_failed",
+  "fetch_failed",
+  "fetch_failed",
+  "not_found"
+ ],
+ "t07": [
+  "not_found",
+  "verified",
+  "not_found",
+  "too_short"
+ ],
+ "t08": [
+  "not_found",
+  "not_found",
+  "verified",
+  "not_found",
+  "verified",
+  "not_found",
+  "verified",
+  "verified",
+  "verified",
+  "verified",
+  "verified",
+  "verified"
+ ],
+ "t09": [
+  "verified",
+  "verified",
+  "verified",
+  "verified",
+  "verified",
+  "verified"
+ ],
+ "t10": [
+  "verified",
+  "verified",
+  "fetch_failed",
+  "not_found"
+ ]
+}

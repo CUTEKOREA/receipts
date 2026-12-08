@@ -1,0 +1,140 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "evals/live10/cases/t04/input.md",
+    "title": "input.md",
+    "chars": 450,
+    "sha256": "1e85b16aa5a1473e8775c5253ef7f05a3ea77f26b628dbb484ba3b6168224560"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 66,
+      "text": "Python's style guidance is spread across two well-known documents.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "not_a_claim",
+      "flags": [],
+      "verdict": "not_a_claim"
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 67,
+      "end": 449,
+      "text": "[PEP 20](https://peps.python.org/pep-0020/), the Zen of Python, opens with the line \"Beautiful is better than ugly.\" [PEP 8](https://peps.python.org/pep-0008/) is more prescriptive and states that \"Tabs are the preferred indentation method.\" It also says that \"code is read much more often than it is written.\" PEP 8 was written by Guido van Rossum, Barry Warsaw and Alyssa Coghlan.",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://peps.python.org/pep-0020/",
+          "anchor": "PEP 20"
+        },
+        {
+          "url": "https://peps.python.org/pep-0008/",
+          "anchor": "PEP 8"
+        }
+      ],
+      "inline_quotes": [
+        "Beautiful is better than ugly.",
+        "Tabs are the preferred indentation method.",
+        "code is read much more often than it is written."
+      ],
+      "cited_checks": [
+        {
+          "url": "https://peps.python.org/pep-0020/",
+          "quote": "Beautiful is better than ugly.",
+          "status": "verified"
+        },
+        {
+          "url": "https://peps.python.org/pep-0008/",
+          "quote": "Beautiful is better than ugly.",
+          "status": "not_found"
+        },
+        {
+          "url": "https://peps.python.org/pep-0020/",
+          "quote": "Tabs are the preferred indentation method.",
+          "status": "not_found"
+        },
+        {
+          "url": "https://peps.python.org/pep-0008/",
+          "quote": "Tabs are the preferred indentation method.",
+          "status": "not_found"
+        },
+        {
+          "url": "https://peps.python.org/pep-0020/",
+          "quote": "code is read much more often than it is written.",
+          "status": "not_found"
+        },
+        {
+          "url": "https://peps.python.org/pep-0008/",
+          "quote": "code is read much more often than it is written.",
+          "status": "verified"
+        }
+      ],
+      "effective": "contradicted",
+      "flags": [
+        "cited_quote_missing"
+      ],
+      "verdict": "contradicted",
+      "receipts": [
+        {
+          "url": "https://peps.python.org/pep-0008/",
+          "quote": "Spaces are the preferred indentation method.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/1e7a7065dcc3.txt",
+          "fetched_at": "2026-12-07T13:49:48Z",
+          "detail": null
+        },
+        {
+          "url": "https://peps.python.org/pep-0020/",
+          "quote": "Beautiful is better than ugly.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/a90f127907f2.txt",
+          "fetched_at": "2026-12-07T13:49:48Z",
+          "detail": null
+        },
+        {
+          "url": "https://peps.python.org/pep-0008/",
+          "quote": "code is read much more often than\nit is written.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/1e7a7065dcc3.txt",
+          "fetched_at": "2026-12-07T13:49:48Z",
+          "detail": null
+        },
+        {
+          "url": "https://peps.python.org/pep-0008/",
+          "quote": "Guido van Rossum <guido at python.org>,\nBarry Warsaw <barry at python.org>,\nAlyssa Coghlan <ncoghlan at gmail.com>",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/1e7a7065dcc3.txt",
+          "fetched_at": "2026-12-07T13:49:48Z",
+          "detail": null
+        }
+      ],
+      "note": "PEP 8 says Spaces, not Tabs, are preferred; the quoted Tabs sentence is not on the page. The PEP 20 line, the \"read much more often\" line and the three authors check out.",
+      "correction": "PEP 8 states that \"Spaces are the preferred indentation method.\""
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 2,
+    "claims": 1,
+    "supported": 0,
+    "unsupported": 0,
+    "contradicted": 1,
+    "not_a_claim": 1,
+    "unchecked": 0,
+    "receipts": 4,
+    "verified": 4,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

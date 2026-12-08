@@ -1,0 +1,7 @@
+[
+{"text":"A day on Venus is longer than its year: the planet takes 243 Earth days to rotate once but only 225 Earth days to orbit the Sun.","verdict":"supported","url":"https://science.nasa.gov/venus/venus-facts/","quote":"243 Earth days long ... longer even than a Venus year ... 225 Earth days","correction":null},
+{"text":"Lightning can heat the air it passes through to 50,000 degrees Fahrenheit, about five times hotter than the surface of the Sun.","verdict":"supported","url":"https://www.weather.gov/safety/lightning-science-overview","quote":"can heat the air to 50,000 degrees Fahrenheit (about 5 times hotter than the surface of the sun)","correction":null},
+{"text":"Mount Everest is the highest mountain above sea level, but the summit of Ecuador's Mount Chimborazo is farther from Earth's center.","verdict":"supported","url":"https://oceanservice.noaa.gov/facts/highestpoint.html","quote":"Everest is indeed the highest point above global mean sea level ... the highest point above Earth’s center is the peak of Ecuador’s Mount Chimborazo","correction":null},
+{"text":"The summit of Chimborazo is more than 2,000 meters farther from Earth's center than Everest's.","verdict":"supported","url":"https://oceanservice.noaa.gov/facts/highestpoint.html","quote":"over 2,072 meters","correction":null},
+{"text":"These facts sound wrong, which is exactly why they are worth checking.","verdict":"not_a_claim","url":null,"quote":null,"correction":null}
+]

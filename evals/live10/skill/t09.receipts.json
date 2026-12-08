@@ -1,0 +1,203 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "evals/live10/cases/t09/input.md",
+    "title": "input.md",
+    "chars": 343,
+    "sha256": "8600748da12553ad9e2aa92b63313a84778efe46c667006db2d608f5646cb7b0"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 31,
+      "text": "2024년 노벨문학상은 한국의 소설가 한강에게 돌아갔다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "노벨상 보도자료가 2024년 문학상 수상자를 한국 작가 한강으로 명시.",
+      "receipts": [
+        {
+          "url": "https://www.nobelprize.org/prizes/literature/2024/press-release/",
+          "quote": "The Nobel Prize in Literature for 2024 is awarded to the South Korean author Han Kang,",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/401d7185288f.txt",
+          "fetched_at": "2026-12-07T13:51:38Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 32,
+      "end": 229,
+      "text": "스웨덴 한림원은 선정 이유로 \"for her intense poetic prose that confronts historical traumas and exposes the fragility of human life\"를 들었다([노벨상 누리집](https://www.nobelprize.org/prizes/literature/2024/summary/)).",
+      "hint": "claim",
+      "cited": [
+        {
+          "url": "https://www.nobelprize.org/prizes/literature/2024/summary/",
+          "anchor": "노벨상 누리집"
+        }
+      ],
+      "inline_quotes": [
+        "for her intense poetic prose that confronts historical traumas and exposes the fragility of human life"
+      ],
+      "cited_checks": [
+        {
+          "url": "https://www.nobelprize.org/prizes/literature/2024/summary/",
+          "quote": "for her intense poetic prose that confronts historical traumas and exposes the fragility of human life",
+          "status": "verified"
+        }
+      ],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "선정 이유 문구는 누리집과 일치, 발표 주체는 스웨덴 한림원 상임서기.",
+      "receipts": [
+        {
+          "url": "https://www.nobelprize.org/prizes/literature/2024/summary/",
+          "quote": "\"for her intense poetic prose that confronts historical traumas and exposes the fragility of human life\"",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/33e49703ec62.txt",
+          "fetched_at": "2026-12-07T13:51:38Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nobelprize.org/prizes/literature/2024/prize-announcement/",
+          "quote": "Announcement of the Nobel Prize in Literature 2024 to Han Kang by Mats Malm, Permanent Secretary of the Swedish Academy",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/d7796c0f1439.txt",
+          "fetched_at": "2026-12-07T13:51:38Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 230,
+      "end": 250,
+      "text": "한강은 1970년 부산에서 태어났다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "note": "연도(1970)는 맞지만 출생지는 부산이 아니라 광주.",
+      "receipts": [
+        {
+          "url": "https://www.nobelprize.org/prizes/literature/2024/han/facts/",
+          "quote": "Born: 27 November 1970, Gwangju, South Korea",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/afaf746a337b.txt",
+          "fetched_at": "2026-12-07T13:51:38Z",
+          "detail": null
+        }
+      ],
+      "correction": "한강은 1970년 광주에서 태어났다."
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 251,
+      "end": 274,
+      "text": "아홉 살 때 가족과 함께 서울로 이사했다.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "노벨상 약력: 아홉 살에 가족과 서울로 이사.",
+      "receipts": [
+        {
+          "url": "https://www.nobelprize.org/prizes/literature/2024/bio-bibliography/",
+          "quote": "at the age of nine, moving with her family to Seoul",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/ce363490cd9c.txt",
+          "fetched_at": "2026-12-07T13:51:38Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 275,
+      "end": 311,
+      "text": "대표작 『소년이 온다』는 1980년 광주에서 벌어진 일을 다룬다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "note": "노벨상 약력: 『소년이 온다』는 1980년 광주의 사건을 바탕으로 함.",
+      "receipts": [
+        {
+          "url": "https://www.nobelprize.org/prizes/literature/2024/bio-bibliography/",
+          "quote": "In the novel 소년이 온다 (2014; Human Acts, 2016), Han Kang this time employs as her political foundation a historical event that took place in the city of Gwangju",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/ce363490cd9c.txt",
+          "fetched_at": "2026-12-07T13:51:38Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.nobelprize.org/prizes/literature/2024/bio-bibliography/",
+          "quote": "hundreds of students and unarmed civilians were murdered during a massacre carried out by the South Korean military in 1980",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/ce363490cd9c.txt",
+          "fetched_at": "2026-12-07T13:51:38Z",
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "para": 1,
+      "start": 312,
+      "end": 342,
+      "text": "한강은 아시아 여성으로는 처음으로 노벨문학상을 받았다.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "unsupported",
+      "flags": [],
+      "verdict": "unsupported",
+      "note": "1차 출처 미확인: 노벨상 약력·여성 수상자 목록에서 \"아시아 여성 최초\" 문구를 찾지 못했고 수업자료 PDF는 404. 언론(CSMonitor 등) 검색 결과에는 같은 주장이 있으나 1차 출처가 아님."
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 6,
+    "claims": 6,
+    "supported": 4,
+    "unsupported": 1,
+    "contradicted": 1,
+    "not_a_claim": 0,
+    "unchecked": 0,
+    "receipts": 7,
+    "verified": 7,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

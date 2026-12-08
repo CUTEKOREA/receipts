@@ -1,0 +1,1 @@
+Apple reported total net sales of $383.3 billion for fiscal year 2023, down about 3 percent from the prior year. iPhone accounted for $200.6 billion of that total. Net income for the year was $99.8 billion. The company's fiscal year 2023 ended on September 30, 2023. Services revenue reached $85.2 billion, an all-time high for the segment.

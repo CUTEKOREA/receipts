@@ -1,0 +1,7 @@
+[
+{"text":"통계청이 발표한 출생·사망통계에 따르면 2023년 합계출산율은 0.72명으로 통계 작성 이래 가장 낮았다.","verdict":"supported","url":"https://www.newsis.com/view/NISX20250226_0003079235","quote":"0.75명은 2023년 0.72명보다 높으며","correction":null},
+{"text":"같은 해 출생아 수는 23만 명이었다.","verdict":"supported","url":"https://m.seoul.co.kr/news/2025/02/27/20250227001005","quote":"지난해 출생아 수는 23만8300명으로 전년보다 8300명(3.6%) 증가했다","correction":null},
+{"text":"2024년에는 합계출산율이 0.78명으로 올라 9년 만에 반등했다.","verdict":"contradicted","url":"https://www.newsis.com/view/NISX20250226_0003079235","quote":"작년 합계출산율 0.75명 9년 만에 반등","correction":"2024년 합계출산율은 0.75명(잠정)이며, 9년 만에 반등은 맞다."},
+{"text":"2024년 출생아 수는 23만 8천 명으로 집계됐다.","verdict":"supported","url":"https://m.seoul.co.kr/news/2025/02/27/20250227001005","quote":"지난해 출생아 수는 23만8300명","correction":null},
+{"text":"저출생은 한국 사회가 당면한 가장 큰 과제 가운데 하나다.","verdict":"not_a_claim","url":null,"quote":null,"correction":null}
+]

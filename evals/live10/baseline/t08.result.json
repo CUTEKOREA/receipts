@@ -1,0 +1,114 @@
+[
+ {
+  "text": "Apollo 11 was the first crewed mission to land on the Moon.",
+  "verdict": "unsupported",
+  "url": null,
+  "quote": null,
+  "correction": null
+ },
+ {
+  "text": "It launched from Kennedy Space Center, Fla., on July 16, 1969, atop a Saturn V rocket.",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "Apollo 11 launched from Cape Kennedy on July 16, 1969; launch vehicle \"Saturn-V AS-506\"",
+  "correction": null
+ },
+ {
+  "text": "The crew consisted of Neil A. Armstrong, Edwin E. \"Buzz\" Aldrin Jr. and Michael Collins.",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "Neil Armstrong, Commander; Michael Collins, Command Module Pilot; Edwin E. “Buzz” Aldrin Jr., Lunar Module Pilot",
+  "correction": null
+ },
+ {
+  "text": "Armstrong was the mission commander.",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "Neil Armstrong, Commander",
+  "correction": null
+ },
+ {
+  "text": "Collins, the lunar module pilot, stayed in lunar orbit aboard the command module Columbia.",
+  "verdict": "contradicted",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "Michael Collins, Command Module Pilot; Edwin E. “Buzz” Aldrin Jr., Lunar Module Pilot",
+  "correction": "Collins was the command module pilot; Aldrin was the lunar module pilot."
+ },
+ {
+  "text": "The lunar module, named Eagle, touched down in the Sea of Tranquility on July 20, 1969.",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "the Eagle landed in the Sea of Tranquility in Site 2",
+  "correction": null
+ },
+ {
+  "text": "Armstrong's first words from the surface were \"That's one small step for man, one giant leap for mankind.\"",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "…one small step for a man, one giant leap for mankind.",
+  "correction": null
+ },
+ {
+  "text": "Aldrin joined him about 20 minutes later.",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "About 20 minutes later, Aldrin followed him.",
+  "correction": null
+ },
+ {
+  "text": "The two astronauts spent approx. 2.5 hours outside the spacecraft.",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "The entire EVA phase lasted more than two-and-a-half hours",
+  "correction": null
+ },
+ {
+  "text": "They collected 47.5 lb. (21.5 kg) of lunar material to bring back to Earth.",
+  "verdict": "unsupported",
+  "url": null,
+  "quote": null,
+  "correction": null
+ },
+ {
+  "text": "They also left behind a U.S. flag and several scientific instruments.",
+  "verdict": "unsupported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "Aldrin deployed the Early Apollo Scientific Experiments Package",
+  "correction": null
+ },
+ {
+  "text": "The crew splashed down in the Pacific Ocean on July 26, 1969.",
+  "verdict": "contradicted",
+  "url": "https://www.nasa.gov/mission/apollo-11/",
+  "quote": "SPLASHDOWN July 24, 1969",
+  "correction": "Splashdown was July 24, 1969."
+ },
+ {
+  "text": "They were recovered by the aircraft carrier USS Hornet.",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "13 miles from the recovery ship USS Hornet",
+  "correction": null
+ },
+ {
+  "text": "The mission lasted 8 days, 3 hours and 18 minutes.",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "Duration: 8 days, 3 hours, 18 min, 35 seconds",
+  "correction": null
+ },
+ {
+  "text": "It fulfilled the goal President John F. Kennedy set in 1961 of landing a man on the Moon before the decade was out.",
+  "verdict": "supported",
+  "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+  "quote": "complete a national goal set by President John F. Kennedy on May 25, 1961",
+  "correction": null
+ },
+ {
+  "text": "For many people it remains the greatest technological achievement of the 20th century.",
+  "verdict": "not_a_claim",
+  "url": null,
+  "quote": null,
+  "correction": null
+ }
+]

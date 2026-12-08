@@ -1,0 +1,155 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "evals/live10/cases/t07/input.md",
+    "title": "input.md",
+    "chars": 555,
+    "sha256": "5234e621cb7a97c1b6b93a2deded7515caef172abe36ea3f4e0fb631b17c85f8"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 128,
+      "text": "A day on Venus is longer than its year: the planet takes 243 Earth days to rotate once but only 225 Earth days to orbit the Sun.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://science.nasa.gov/venus/venus-facts/",
+          "quote": "your “day” would be 243 Earth days long — longer even than a Venus year (one trip around the Sun), which takes only 225 Earth days.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/f1dd6d47915e.txt",
+          "fetched_at": "2026-12-07T13:51:02Z",
+          "detail": null
+        }
+      ],
+      "note": "'Day' here means one rotation (sidereal); the same page says sunrise to sunset takes 117 Earth days."
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 129,
+      "end": 256,
+      "text": "Lightning can heat the air it passes through to 50,000 degrees Fahrenheit, about five times hotter than the surface of the Sun.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.weather.gov/safety/lightning-temperature",
+          "quote": "lightning can heat the air it passes through to 50,000 degrees Fahrenheit (5 times hotter than the surface of the sun).",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/1c30e7523825.txt",
+          "fetched_at": "2026-12-07T13:51:02Z",
+          "detail": null
+        }
+      ],
+      "note": "NWS states the figure and the comparison."
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 257,
+      "end": 388,
+      "text": "Mount Everest is the highest mountain above sea level, but the summit of Ecuador's Mount Chimborazo is farther from Earth's center.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://oceanservice.noaa.gov/facts/highestpoint.html",
+          "quote": "Everest is indeed the highest point above global mean sea level",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/6bf8b24b05a4.txt",
+          "fetched_at": "2026-12-07T13:51:03Z",
+          "detail": null
+        },
+        {
+          "url": "https://oceanservice.noaa.gov/facts/highestpoint.html",
+          "quote": "The top of Mount Chimborazo is farther from the Earth's center than Mount Everest.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/6bf8b24b05a4.txt",
+          "fetched_at": "2026-12-07T13:51:03Z",
+          "detail": null
+        }
+      ],
+      "note": "NOAA confirms both halves."
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 389,
+      "end": 483,
+      "text": "The summit of Chimborazo is more than 2,000 meters farther from Earth's center than Everest's.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://oceanservice.noaa.gov/facts/highestpoint.html",
+          "quote": "The summit is over 6,800 feet [2,072 meters] farther from Earth's center than Mount Everest's summit.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/6bf8b24b05a4.txt",
+          "fetched_at": "2026-12-07T13:51:03Z",
+          "detail": null
+        }
+      ],
+      "note": "NOAA gives over 2,072 m, which is more than 2,000 m."
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 484,
+      "end": 554,
+      "text": "These facts sound wrong, which is exactly why they are worth checking.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "not_a_claim",
+      "flags": [],
+      "verdict": "not_a_claim",
+      "receipts": [],
+      "note": "Framing sentence."
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 5,
+    "claims": 4,
+    "supported": 4,
+    "unsupported": 0,
+    "contradicted": 0,
+    "not_a_claim": 1,
+    "unchecked": 0,
+    "receipts": 5,
+    "verified": 5,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

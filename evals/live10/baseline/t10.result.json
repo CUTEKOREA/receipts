@@ -1,0 +1,7 @@
+[
+{"text":"한국은행 금융통화위원회는 2024년 10월 11일 기준금리를 연 3.50%에서 3.00%로 내렸다.","verdict":"contradicted","url":"https://www.asiae.co.kr/en/article/2024101108121699458","quote":"Bank of Korea Monetary Policy Committee Lowers Base Rate from 3.50% to 3.25%","correction":"2024-10-11 cut was 0.25%p, from 3.50% to 3.25% (not 3.00%)."},
+{"text":"이는 2021년 8월 인상을 시작한 뒤 처음 이뤄진 인하였다.","verdict":"supported","url":"https://www.koreatimes.co.kr/amp/economy/20241011/bok-cuts-policy-rate-after-38-month-long-tightening-cycle","quote":"BOK cuts policy rate after 38-month-long tightening cycle","correction":null},
+{"text":"금통위는 이어 2024년 11월 28일에도 기준금리를 0.25%포인트 낮췄다.","verdict":"supported","url":"https://www.washingtontimes.com/news/2024/nov/28/south-korea-central-bank-cuts-key-interest-rate-nu/","quote":"lower the Base Rate by 25 basis points, from 3.25% to 3.00%","correction":null},
+{"text":"2025년 2월 25일에는 기준금리가 연 2.75%가 됐다.","verdict":"supported","url":"https://www.thestar.com.my/business/business-news/2025/02/25/bank-of-korea-resumes-rate-cuts-as-economic-risks-grow","quote":"Bank of Korea resumes rate cuts as economic risks grow (cut by 25 bps from 3.00% to 2.75%)","correction":null},
+{"text":"기준금리는 한국은행이 금융기관과 환매조건부증권 매매 등을 할 때 기준이 되는 정책금리다.","verdict":"unsupported","url":null,"quote":null,"correction":null}
+]

@@ -1,0 +1,7 @@
+[
+{"text":"日本国憲法は1946年11月3日に公布された。","verdict":"supported","url":"https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/shiryo/dl-constitution.htm","quote":"昭和二十一年十一月三日","correction":null},
+{"text":"施行されたのは1946年5月3日である。","verdict":"contradicted","url":"https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/shiryo/dl-constitution.htm","quote":"昭和二十二年五月三日施行","correction":"施行されたのは1947年(昭和22年)5月3日である。"},
+{"text":"憲法は前文と11章103条から成る。","verdict":"supported","url":"https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/shiryo/dl-constitution.htm","quote":"前文, 第一章〜第十一章, 最終条 第百三条","correction":null},
+{"text":"第9条は戦争の放棄を定めている。","verdict":"supported","url":"https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/shiryo/dl-constitution.htm","quote":"国権の発動たる戦争と、武力による威嚇又は武力の行使は、国際紛争を解決する手段としては、永久にこれを放棄する。","correction":null},
+{"text":"5月3日は現在、憲法記念日として国民の祝日になっている。","verdict":"supported","url":"https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html","quote":"憲法記念日は5月3日(Cabinet Office national holidays table; summary via search, not read verbatim from page)","correction":null}
+]

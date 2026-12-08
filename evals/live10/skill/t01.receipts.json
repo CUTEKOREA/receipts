@@ -1,0 +1,155 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "evals/live10/cases/t01/input.md",
+    "title": "input.md",
+    "chars": 183,
+    "sha256": "a01b8263c5c7518be7d9b916b0a33d119c42b996bfad78ece605475aa004e5ef"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 59,
+      "text": "통계청이 발표한 출생·사망통계에 따르면 2023년 합계출산율은 0.72명으로 통계 작성 이래 가장 낮았다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156617654",
+          "quote": "합계출산율은 0.72명으로 전년의 0.78명에 비해 0.06명 감소했습니다.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/8a8818442fb9.txt",
+          "fetched_at": "2026-12-07T13:51:01Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156617654",
+          "quote": "출생아 수, 합계출산율, 조출생률 모두 1970년 이후 가장 낮았습니다.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/8a8818442fb9.txt",
+          "fetched_at": "2026-12-07T13:51:01Z",
+          "detail": null
+        }
+      ],
+      "note": "2024년 2월 잠정 발표 기준. 1970년 이후 최저이며, 이후 2024년(0.75)·2025년(0.80)은 더 높다."
+    },
+    {
+      "id": "s2",
+      "para": 1,
+      "start": 60,
+      "end": 81,
+      "text": "같은 해 출생아 수는 23만 명이었다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156617654",
+          "quote": "2023년 출생아 수는 23만 명으로 전년보다 1만 9,200명이 줄어 7.7% 감소했습니다.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/8a8818442fb9.txt",
+          "fetched_at": "2026-12-07T13:51:01Z",
+          "detail": null
+        }
+      ],
+      "note": "잠정치 발표문과 일치."
+    },
+    {
+      "id": "s3",
+      "para": 1,
+      "start": 82,
+      "end": 119,
+      "text": "2024년에는 합계출산율이 0.78명으로 올라 9년 만에 반등했다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "receipts": [
+        {
+          "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156676180",
+          "quote": "2024년 합계출산율은 0.75명으로 2023년 0.72명보다 0.03명 증가했습니다.",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/a6a3a30bfcdd.txt",
+          "fetched_at": "2026-12-07T13:51:02Z",
+          "detail": null
+        }
+      ],
+      "correction": "2024년 합계출산율은 0.78명이 아니라 0.75명(잠정)이다.",
+      "note": "수치가 틀림(0.78은 2022년 값). 전년보다 올랐다는 방향은 맞다. 합계출산율의 「9년 만」은 이 인용문으로 확인되지 않는다."
+    },
+    {
+      "id": "s4",
+      "para": 1,
+      "start": 120,
+      "end": 149,
+      "text": "2024년 출생아 수는 23만 8천 명으로 집계됐다.",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "supported",
+      "flags": [],
+      "verdict": "supported",
+      "receipts": [
+        {
+          "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=156676180",
+          "quote": "2024년 출생아 수는 23만 8,300명으로 전년보다 8,300명이 늘어 3.6% 증가했습니다.",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/a6a3a30bfcdd.txt",
+          "fetched_at": "2026-12-07T13:51:02Z",
+          "detail": null
+        }
+      ],
+      "note": "23만 8,300명을 23만 8천 명으로 반올림. 잠정치."
+    },
+    {
+      "id": "s5",
+      "para": 1,
+      "start": 150,
+      "end": 182,
+      "text": "저출생은 한국 사회가 당면한 가장 큰 과제 가운데 하나다.",
+      "hint": "context",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "not_a_claim",
+      "flags": [],
+      "verdict": "not_a_claim",
+      "note": "의견·평가."
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 5,
+    "claims": 4,
+    "supported": 3,
+    "unsupported": 0,
+    "contradicted": 1,
+    "not_a_claim": 1,
+    "unchecked": 0,
+    "receipts": 5,
+    "verified": 5,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}

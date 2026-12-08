@@ -1,0 +1,89 @@
+{
+  "schema": "receipts/1",
+  "input": {
+    "path": "input.md",
+    "title": "input.md",
+    "chars": 106,
+    "sha256": "852ca71193010f99e814ff8adf1330806277b69f7f53f1a6b0943535c33f4b4e"
+  },
+  "checked_at": "2026-12-07",
+  "sentences": [
+    {
+      "id": "s1",
+      "para": 1,
+      "start": 0,
+      "end": 105,
+      "text": "日本国憲法は1946年11月3日に公布された。施行されたのは1946年5月3日である。憲法は前文と11章103条から成る。第9条は戦争の放棄を定めている。5月3日は現在、憲法記念日として国民の祝日になっている。",
+      "hint": "claim",
+      "cited": [],
+      "inline_quotes": [],
+      "cited_checks": [],
+      "effective": "contradicted",
+      "flags": [],
+      "verdict": "contradicted",
+      "receipts": [
+        {
+          "url": "https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/shiryo/dl-constitution.htm",
+          "quote": "昭和２１年１１月３日公布\n昭和２２年５月３日施行",
+          "stance": "contradicts",
+          "status": "verified",
+          "snapshot": "sources/3db74e3073d0.txt",
+          "fetched_at": "2026-12-07T13:51:15Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/shiryo/dl-constitution.htm",
+          "quote": "昭和２１年１１月３日公布\n昭和２２年５月３日施行",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/3db74e3073d0.txt",
+          "fetched_at": "2026-12-07T13:51:15Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/shiryo/dl-constitution.htm",
+          "quote": "第十章 最高法規（第九十七条～第九十九条）\n第十一章 補則（第百条～第百三条）",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/3db74e3073d0.txt",
+          "fetched_at": "2026-12-07T13:51:15Z",
+          "detail": null
+        },
+        {
+          "url": "https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/shiryo/dl-constitution.htm",
+          "quote": "国権の発動たる戦争と、武力による威嚇又は武力の行使は、国際紛争を解決する手段としては、永久にこれを放棄する。",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/3db74e3073d0.txt",
+          "fetched_at": "2026-12-07T13:51:15Z",
+          "detail": null
+        },
+        {
+          "url": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html",
+          "quote": "憲法記念日\n5月3日\n日本国憲法の施行を記念し、国の成長を期する。",
+          "stance": "supports",
+          "status": "verified",
+          "snapshot": "sources/7bad7647a2b4.txt",
+          "fetched_at": "2026-12-07T13:51:15Z",
+          "detail": null
+        }
+      ],
+      "note": "施行年が誤り: 1946年ではなく昭和22年(1947年)5月3日。他の4点(公布日、前文と11章103条、第9条、憲法記念日)は出典で確認。split.pyが5文を1件にまとめたため判定は一括。",
+      "correction": "日本国憲法が施行されたのは1947年(昭和22年)5月3日である。"
+    }
+  ],
+  "verified_with": "live-fetch",
+  "summary": {
+    "sentences": 1,
+    "claims": 1,
+    "supported": 0,
+    "unsupported": 0,
+    "contradicted": 1,
+    "not_a_claim": 0,
+    "unchecked": 0,
+    "receipts": 5,
+    "verified": 5,
+    "not_found": 0,
+    "fetch_failed": 0
+  }
+}
