@@ -54,9 +54,17 @@ def _source(url: str) -> str:
     return url
 
 
+EMPHASIS_RE = re.compile(r"(\*\*|__)(.+?)\1|`([^`\n]+)`")
+
+
+def _plain(value: str) -> str:
+    """Drop Markdown emphasis and code marks, keep their text."""
+    return EMPHASIS_RE.sub(lambda match: match.group(2) or match.group(3), value)
+
+
 def _sentence_text(value: Any) -> str:
-    """Escape text and collapse Markdown links to their visible anchors."""
-    value = str(value or "")
+    """Escape text and collapse Markdown links and emphasis to their visible text."""
+    value = _plain(str(value or ""))
     parts = []
     cursor = 0
     for match in LINK_RE.finditer(value):
@@ -157,7 +165,7 @@ VERDICT_WORDS = {
 
 
 def _snippet(text: str, limit: int = 72) -> str:
-    text = " ".join(MD_LINK_RE.sub(r"\1", text).split())
+    text = " ".join(MD_LINK_RE.sub(r"\1", _plain(text)).split())
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
@@ -176,20 +184,26 @@ def _card_html(sentence: Dict[str, Any]) -> str:
     ]
     note = sentence.get("note")
     if note:
-        chunks.append('<p class="note">{}</p>'.format(html.escape(str(note))))
+        chunks.append('<p class="note">{}</p>'.format(html.escape(_plain(str(note)))))
     correction = sentence.get("correction")
     if correction:
         chunks.append(
             '<p class="correction"><strong>Correction:</strong> {}</p>'.format(
-                html.escape(str(correction))
+                html.escape(_plain(str(correction)))
             )
         )
     flags = _flag_text(sentence)
     if flags:
         chunks.append('<p class="flags">{}</p>'.format(html.escape(flags)))
-    for check in sentence.get("cited_checks", []):
-        if check.get("status") not in ("verified", "too_short"):
-            chunks.append(_cited_failure_html(check))
+    checks = sentence.get("cited_checks", [])
+    # A quote found on one cited page is not "missing" from the others it was also tried against.
+    found = {check.get("quote") for check in checks if check.get("status") == "verified"}
+    for check in checks:
+        if check.get("status") in ("verified", "too_short"):
+            continue
+        if check.get("status") == "not_found" and check.get("quote") in found:
+            continue
+        chunks.append(_cited_failure_html(check))
     receipts = sentence.get("receipts", [])
     if receipts:
         chunks.append('<p class="cited-label">Receipts:</p>')
@@ -342,12 +356,22 @@ footer p { margin: .25rem 0; }
         for sentence in attention:
             sentence_id = html.escape(str(sentence.get("id") or ""), quote=True)
             effective = sentence.get("effective", "unchecked")
+            reasons = [
+                part
+                for part in (
+                    _flag_text(sentence),
+                    "Correction: {}".format(sentence["correction"])
+                    if effective == "contradicted" and sentence.get("correction")
+                    else "",
+                )
+                if part
+            ]
             output.append(
-                '<li><a href="#r-{}">{} {}</a> — {}</li>'.format(
+                '<li><a href="#r-{}">{} {}</a>{}</li>'.format(
                     sentence_id,
                     MARKERS.get(effective, "⚠️"),
                     _sentence_text(sentence.get("text")),
-                    html.escape(_flag_text(sentence)),
+                    "".join(" — " + html.escape(_plain(part)) for part in reasons),
                 )
             )
         output.append("</ol></section>")

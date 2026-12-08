@@ -38,6 +38,14 @@ COMMON_ABBREVIATIONS = (
     "Jr.",
     "No.",
     "approx.",
+    "lb.",
+    "lbs.",
+    "oz.",
+    "ft.",
+    "Fig.",
+    "pp.",
+    "a.m.",
+    "p.m.",
 )
 SUPERLATIVE_RE = re.compile(
     r"\b(?:first|only|largest|biggest|fastest|most|least|best|worst)\b"
@@ -48,7 +56,13 @@ CAPITAL_WORD_RE = re.compile(r"\b[A-Z][A-Za-z]*(?:['-][A-Za-z]+)?\b")
 LIST_RE = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s+")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+TABLE_ROW_RE = re.compile(r"^\s*\|")
+TABLE_RULE_RE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
 LINE_END_CHARS = set(".!?。！？)]\"”’」』")
+TERMINALS = ".!?。！？"
+CJK_TERMINALS = "。！？"
+# Closers that may follow a sentence's final punctuation: quotes, brackets, Markdown emphasis.
+CLOSERS = set(")]\"'”’」』*_")
 
 
 def _trim_span(text: str, start: int, end: int) -> Tuple[int, int]:
@@ -108,14 +122,21 @@ def paragraph_spans(text: str) -> List[Tuple[int, int, bool]]:
             flush()
             continue
         if HEADING_RE.match(line):
+            # Headings are labels, not sentences: they are left out of the skeleton.
             flush()
-            heading_start, heading_end = _trim_span(text, start, end)
-            result.append((heading_start, heading_end, True))
             continue
-        if LIST_RE.match(line):
+        if TABLE_ROW_RE.match(line):
             flush()
-            item_start, item_end = _trim_span(text, start, end)
-            result.append((item_start, item_end, False))
+            if not TABLE_RULE_RE.match(line):
+                row_start, row_end = _trim_span(text, start, end)
+                result.append((row_start, row_end, False))
+            continue
+        list_marker = LIST_RE.match(line)
+        if list_marker:
+            flush()
+            item_start, item_end = _trim_span(text, start + list_marker.end(), end)
+            if item_start < item_end:
+                result.append((item_start, item_end, False))
             continue
         current.append((start, end))
     flush()
@@ -153,7 +174,7 @@ def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
     protected = _protected_positions(value)
     boundaries = []
     for index, character in enumerate(value):
-        if character not in ".!?。！？" or index in protected:
+        if character not in TERMINALS:
             continue
         if (
             character == "."
@@ -163,8 +184,23 @@ def sentence_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
             and value[index + 1].isdigit()
         ):
             continue
-        if index + 1 == len(value) or value[index + 1].isspace():
-            boundaries.append(index + 1)
+        # Step over closers after the mark: `."`, `.)`, `**…다.**`, `。」`.
+        after = index + 1
+        while after < len(value) and value[after] in CLOSERS:
+            after += 1
+        if index in protected:
+            # Inside an inline quote: end the sentence only after the quote closes and the next
+            # word does not continue it in lower case ("…Circus." said Smith).
+            if after == index + 1:
+                continue
+            rest = value[after:].lstrip()
+            if rest and rest[0].islower():
+                continue
+        if after == len(value) or value[after].isspace():
+            boundaries.append(after)
+        elif character in CJK_TERMINALS and after not in protected:
+            # CJK text puts no space after 。！？.
+            boundaries.append(after)
 
     # A single newline ends a sentence when the line before it already looks finished
     # (terminal punctuation or a closing bracket/quote, e.g. a trailing citation).

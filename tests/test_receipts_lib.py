@@ -6,7 +6,19 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from receipts_lib import html_to_text, match_quote, normalise, snapshot_name
+import tempfile
+
+from receipts_lib import (
+    FetchResult,
+    _failure,
+    html_to_text,
+    match_quote,
+    normalise,
+    read_snapshot,
+    snapshot_name,
+    suspicion,
+    write_snapshot,
+)
 
 
 class NormaliseTests(unittest.TestCase):
@@ -74,6 +86,33 @@ class NormaliseTests(unittest.TestCase):
 
     def test_snapshot_name_is_stable_sha1_prefix(self):
         self.assertEqual(snapshot_name("https://example.test/"), "3b5eea803b8d")
+
+
+def _ok(text, content_type="text/html"):
+    return FetchResult("https://example.test/a", "https://example.test/a", "ok", content_type,
+                       "2026-12-07T00:00:00Z", text, None)
+
+
+class SnapshotAndSuspicionTests(unittest.TestCase):
+    def test_failed_refetch_keeps_good_snapshot(self):
+        with tempfile.TemporaryDirectory() as sources:
+            write_snapshot(_ok("x" * 500), sources)
+            write_snapshot(_failure("https://example.test/a", "HTTP 503"), sources)
+            kept = read_snapshot("https://example.test/a", sources)
+            self.assertTrue(kept.ok)
+            self.assertEqual(kept.text, "x" * 500)
+
+    def test_failed_fetch_is_saved_when_nothing_good_exists(self):
+        with tempfile.TemporaryDirectory() as sources:
+            write_snapshot(_failure("https://example.test/a", "HTTP 503"), sources)
+            self.assertEqual(read_snapshot("https://example.test/a", sources).detail, "HTTP 503")
+
+    def test_suspicion(self):
+        self.assertIn("bot check", suspicion(_ok("Just a moment... Checking your browser")))
+        self.assertIn("no results", suspicion(_ok('{"count": 0, "data": []}', "application/json")))
+        self.assertIsNone(suspicion(_ok('{"data": [{"v": 1}]}' + " " * 10, "application/json")))
+        self.assertIsNone(suspicion(_ok("A real article. " * 60)))
+        self.assertIsNone(suspicion(_failure("https://example.test/a", "HTTP 403")))
 
 
 if __name__ == "__main__":

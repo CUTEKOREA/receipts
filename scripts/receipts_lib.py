@@ -338,9 +338,66 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
         return _failure(url, str(error) or error.__class__.__name__)
 
 
+BLOCK_MARKERS = (
+    "captcha",
+    "verify you are human",
+    "are you a robot",
+    "security check",
+    "checking your browser",
+    "just a moment",
+    "enable javascript",
+    "access denied",
+    "request blocked",
+    "sign in to continue",
+    "log in to continue",
+)
+SHORT_PAGE_CHARS = 400
+
+
+def _all_empty(value: Any) -> bool:
+    """True when a JSON value holds no non-empty list (e.g. {"count": 0, "data": []})."""
+    lists = []
+
+    def walk(item: Any) -> None:
+        if isinstance(item, list):
+            lists.append(item)
+            for child in item:
+                walk(child)
+        elif isinstance(item, dict):
+            for child in item.values():
+                walk(child)
+
+    walk(value)
+    return bool(lists) and not any(lists) or value in ({}, [])
+
+
+def suspicion(result: FetchResult) -> Optional[str]:
+    """Why an "ok" page may not be the source itself (bot check, login wall, empty result)."""
+    if not result.ok:
+        return None
+    if result.content_type and "json" in result.content_type:
+        try:
+            return "JSON response with no results" if _all_empty(json.loads(result.text)) else None
+        except ValueError:
+            pass
+    visible = len(re.sub(r"\s+", "", result.text))
+    if visible < SHORT_PAGE_CHARS:
+        lowered = result.text.casefold()
+        marker = next((word for word in BLOCK_MARKERS if word in lowered), None)
+        if marker:
+            return "short page ({} characters) mentioning \"{}\": bot check or login page?".format(
+                visible, marker
+            )
+        return "short page ({} characters): may not be the source itself".format(visible)
+    return None
+
+
 def write_snapshot(result: FetchResult, sources: str) -> Tuple[str, str]:
+    """Save a fetch. A failed fetch never replaces an earlier good snapshot of the same URL."""
     os.makedirs(sources, exist_ok=True)
     text_path, metadata_path = snapshot_paths(result.url, sources)
+    if not result.ok and read_snapshot(result.url, sources).ok:
+        return text_path, metadata_path
     with open(text_path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(result.text)
     with open(metadata_path, "w", encoding="utf-8", newline="\n") as handle:

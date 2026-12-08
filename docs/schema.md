@@ -50,7 +50,7 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 
 | Field | Written by | Meaning |
 |---|---|---|
-| `id`, `para`, `start`, `end`, `text`, `hint`, `cited`, `inline_quotes` | `split.py` | Stable sentence IDs (`s1`…) with character offsets into the original file. `hint` is `claim` when the sentence has a digit, a quoted span, a capitalised name mid-sentence, a superlative, or a link; otherwise `context`. It is a hint only. |
+| `id`, `para`, `start`, `end`, `text`, `hint`, `cited`, `inline_quotes` | `split.py` | Stable sentence IDs (`s1`…) with character offsets into the original file. `hint` is `claim` when the sentence has a digit, a quoted span, a capitalised name mid-sentence, a superlative, or a link; otherwise `context`. It is a hint only. Markdown headings, front matter and fenced code are skipped; list markers are not part of `text`; each table row is one entry and the `|---|` rule row is skipped. |
 | `verdict`, `note`, `correction`, `receipts[].url/quote/stance` | the agent | `verdict` ∈ `supported`, `unsupported`, `contradicted`, `not_a_claim`. `stance` ∈ `supports`, `contradicts`. `correction` is required for `contradicted`. |
 | `receipts[].status/snapshot/fetched_at/detail`, `cited_checks`, `effective`, `flags`, `summary`, `verified_with` (`live-fetch` or `offline-snapshots`; render.py labels offline runs) | `verify.py` | What a script proved. The agent never writes these; `verify.py` overwrites them. |
 

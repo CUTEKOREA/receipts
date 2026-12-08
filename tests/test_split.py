@@ -10,6 +10,39 @@ import split as splitter
 
 
 class SplitTests(unittest.TestCase):
+    def _texts(self, original):
+        sentences = splitter.split_document(original, "x.md")["sentences"]
+        for sentence in sentences:
+            self.assertEqual(original[sentence["start"] : sentence["end"]], sentence["text"])
+        return [sentence["text"] for sentence in sentences]
+
+    def test_live_test_boundaries(self):
+        # Cases from the 2026-12-07 live run (t04, t05, t08, w01).
+        self.assertEqual(
+            self._texts('He said "it was released in 1991." Then it sold well.\n'),
+            ['He said "it was released in 1991."', "Then it sold well."],
+        )
+        self.assertEqual(
+            self._texts('"The show ended in 1974." said the critic.\n'),
+            ['"The show ended in 1974." said the critic.'],
+        )
+        self.assertEqual(
+            self._texts("第一句。第二句是2020年。第三句！\n"),
+            ["第一句。", "第二句是2020年。", "第三句！"],
+        )
+        self.assertEqual(
+            self._texts("It weighs 5 lb. of rice in 2001. Next one.\n"),
+            ["It weighs 5 lb. of rice in 2001.", "Next one."],
+        )
+        self.assertEqual(
+            self._texts("생산의 **83.23%는 피뿔고둥이다.** 참골뱅이는 7.91%다.\n"),
+            ["생산의 **83.23%는 피뿔고둥이다.**", "참골뱅이는 7.91%다."],
+        )
+
+    def test_tables_one_row_each_rule_dropped(self):
+        texts = self._texts("| Country | t |\n|---|---:|\n| UK | 16,511 |\n| FR | 7,696 |\n")
+        self.assertEqual(texts, ["| Country | t |", "| UK | 16,511 |", "| FR | 7,696 |"])
+
     def test_markdown_boundaries_metadata_and_offsets(self):
         original = """---
 title: ignored
@@ -35,7 +68,7 @@ print("This code. is ignored.")
         sentences = document["sentences"]
         texts = [sentence["text"] for sentence in sentences]
 
-        self.assertIn("# Trial heading", texts)
+        self.assertFalse(any("Trial heading" in text for text in texts))
         self.assertIn("Dr. Ada tested v2.0 at 3.14 in the U.S. lab.", texts)
         self.assertIn("It worked.", texts)
         self.assertIn(
@@ -51,8 +84,7 @@ print("This code. is ignored.")
                 original[sentence["start"] : sentence["end"]], sentence["text"]
             )
 
-        heading = next(sentence for sentence in sentences if sentence["text"].startswith("#"))
-        self.assertEqual(heading["hint"], "context")
+        self.assertIn("First item has 12 samples.", texts)
         linked = next(sentence for sentence in sentences if "full. report" in sentence["text"])
         self.assertEqual(
             linked["cited"],
@@ -73,7 +105,7 @@ print("This code. is ignored.")
         quoted = next(sentence for sentence in sentences if "Still quoted" in sentence["text"])
         self.assertEqual(quoted["inline_quotes"], ["A sentence. Still quoted"])
 
-        list_sentences = [sentence for sentence in sentences if sentence["text"].startswith("-")]
+        list_sentences = [sentence for sentence in sentences if sentence["text"].endswith("item has 12 samples.") or sentence["text"] == "Second item is context."]
         self.assertEqual(len(list_sentences), 2)
         self.assertNotEqual(list_sentences[0]["para"], list_sentences[1]["para"])
 

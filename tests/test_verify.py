@@ -183,7 +183,7 @@ class VerifyTests(unittest.TestCase):
         self.assertNotIn("cited_quote_missing", checked["flags"])
         self.assertFalse(exit_problem)
 
-    def test_offline_missing_snapshot_is_fetch_failed_without_exit_one(self):
+    def test_offline_missing_snapshot_is_fetch_failed_and_exits_one(self):
         document = {
             "schema": "receipts/1",
             "sentences": [
@@ -204,7 +204,8 @@ class VerifyTests(unittest.TestCase):
         checked = verified["sentences"][0]["receipts"][0]
         self.assertEqual(checked["status"], "fetch_failed")
         self.assertEqual(checked["detail"], "offline: no snapshot")
-        self.assertFalse(exit_problem)
+        # Every receipt that did not verify fails the run, as SKILL.md Step 5 promises.
+        self.assertTrue(exit_problem)
 
     def test_cli_exit_codes_zero_one_and_two(self):
         with tempfile.TemporaryDirectory() as temporary:

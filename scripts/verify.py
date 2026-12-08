@@ -184,7 +184,7 @@ def verify_document(
                         sentence_id, index, status, receipt["url"], suffix
                     )
                 )
-            if status == "not_found":
+                # Any receipt that did not verify needs another pass (Step 4), so the run fails.
                 exit_problem = True
 
         cited_checks = []

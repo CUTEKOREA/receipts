@@ -8,7 +8,7 @@ from typing import Sequence
 
 sys.path.insert(0, os.path.dirname(__file__))
 
-from receipts_lib import fetch_url, write_snapshot
+from receipts_lib import fetch_url, suspicion, write_snapshot
 
 
 def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
@@ -20,7 +20,7 @@ def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
         action="append",
         default=[],
         metavar="WORD",
-        help="print lines containing WORD (repeatable)",
+        help="print lines containing WORD: plain text, not a regex, case-insensitive (repeatable)",
     )
     parser.add_argument(
         "--context",
@@ -52,7 +52,12 @@ def main(argv: Sequence[str] = None) -> int:
     )
     if not result.ok:
         print(result.detail or "fetch failed")
+        if os.path.isfile(text_path) and os.path.getsize(text_path):
+            print("kept the earlier good snapshot; this fetch did not replace it")
         return 3
+    warning = suspicion(result)
+    if warning:
+        print("WARNING: {}. Read it before treating the source as silent.".format(warning))
 
     if args.grep:
         needles = [word.casefold() for word in args.grep]

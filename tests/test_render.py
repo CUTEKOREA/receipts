@@ -102,6 +102,25 @@ class RenderTests(unittest.TestCase):
         )
         self.assertIn("1 claims · 0 backed · 1 no receipt · 0 contradicted", rendered)
 
+    def test_attention_line_markdown_and_cited_rows(self):
+        page = render_document({
+            "schema": "receipts/1",
+            "sentences": [
+                {"id": "s1", "para": 1, "text": "It is **94.5%** of `catch`.", "effective": "contradicted",
+                 "flags": [], "correction": "It is **95.7%**.",
+                 "cited_checks": [
+                     {"url": "https://a.test/", "quote": "quoted words here ok", "status": "verified"},
+                     {"url": "https://b.test/", "quote": "quoted words here ok", "status": "not_found"},
+                 ]},
+                {"id": "s2", "para": 1, "text": "No flag here.", "effective": "contradicted", "flags": []},
+            ],
+        })
+        self.assertIn("It is 94.5% of catch.", page)
+        self.assertNotIn("**", page)
+        self.assertIn("— Correction: It is 95.7%.", page)
+        self.assertNotIn("No flag here.</a> —", page)
+        self.assertNotIn("NOT on the cited page", page)
+
     def test_offline_run_is_labelled(self):
         from render import render_document
         page = render_document({"schema": "receipts/1", "verified_with": "offline-snapshots", "sentences": []})
