@@ -484,16 +484,31 @@ def suspicion(result: FetchResult) -> Optional[str]:
             return "JSON response with no results" if _all_empty(json.loads(result.text)) else None
         except ValueError:
             pass
+    blocked = block_reason(result)
+    if blocked:
+        return blocked + "?"
     visible = len(re.sub(r"\s+", "", result.text))
     if visible < SHORT_PAGE_CHARS:
-        lowered = result.text.casefold()
-        marker = next((word for word in BLOCK_MARKERS if word in lowered), None)
-        if marker:
-            return "short page ({} characters) mentioning \"{}\": bot check or login page?".format(
-                visible, marker
-            )
         return "short page ({} characters): may not be the source itself".format(visible)
     return None
+
+
+def block_reason(result: FetchResult) -> Optional[str]:
+    """Why an "ok" page looks like a bot check or login wall, not the source; None if it does not.
+
+    Stricter than suspicion(): a short page counts only when it also names a block marker, so a
+    short real page (a one-paragraph notice) is still read as the source.
+    """
+    if not result.ok or (result.content_type and "json" in result.content_type):
+        return None
+    visible = len(re.sub(r"\s+", "", result.text))
+    if visible >= SHORT_PAGE_CHARS:
+        return None
+    lowered = result.text.casefold()
+    marker = next((word for word in BLOCK_MARKERS if word in lowered), None)
+    if not marker:
+        return None
+    return "short page ({} characters) mentioning \"{}\": bot check or login page".format(visible, marker)
 
 
 def write_snapshot(result: FetchResult, sources: str) -> Tuple[str, str]:

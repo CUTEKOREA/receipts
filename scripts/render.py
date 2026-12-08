@@ -22,7 +22,7 @@ MARKERS = {
 FLAG_WORDS = {
     "fake_receipt": "the quoted words are not on the cited page",
     "cited_quote_missing": "the text quotes a source that does not contain those words",
-    "unverifiable_receipt": "source could not be fetched",
+    "unverifiable_receipt": "source could not be fetched or read (see the receipt)",
     "unchecked": "not checked",
     "math_mismatch": "the stated figure does not follow from the numbers in the text",
 }
@@ -159,6 +159,8 @@ def _receipt_html(receipt: Dict[str, Any]) -> str:
             "quote is too short" if status == "too_short" else "unknown error"
         )
         stamp = "could not fetch: {}".format(detail)
+        if str(detail).startswith("blocked: "):
+            stamp = "not the source page ({}); no evidence either way".format(str(detail)[9:])
     jump = ""
     if status == "verified" and "data" not in receipt:
         target = text_fragment_url(url, str(receipt.get("quote") or ""))
@@ -189,8 +191,10 @@ def _cited_failure_html(check: Dict[str, Any]) -> str:
     elif status == "too_short":
         stamp = '<span class="stamp">too short to check</span>'
     else:
-        stamp = '<span class="stamp">could not fetch: {}</span>'.format(
-            html.escape(str(check.get("detail") or status)))
+        detail = str(check.get("detail") or status)
+        stamp = '<span class="stamp">{}: {}</span>'.format(
+            "not the source page" if detail.startswith("blocked: ") else "could not fetch",
+            html.escape(detail[9:] if detail.startswith("blocked: ") else detail))
     return (
         '<div class="cited-failure"><p class="cited-label">The text says this source says:</p>'
         "<blockquote>{}</blockquote><p>{} · {}</p></div>"

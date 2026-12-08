@@ -62,7 +62,7 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 |---|---|
 | `verified` | The quote (weight ≥ 20 after normalisation; see `too_short`) appears in the text `verify.py` itself fetched from `url`. |
 | `not_found` | The page was fetched, the quote is not on it. Treated as a fabricated or retyped receipt. |
-| `fetch_failed` | The page could not be fetched or read (403, timeout, unsupported type, JS-only, PDF without pypdf, scanned PDF or one that needs a password to open, an encoding the verifier refuses). Not evidence either way. `detail` says why. |
+| `fetch_failed` | The page could not be fetched or read (403, timeout, unsupported type, JS-only, PDF without pypdf, scanned PDF or one that needs a password to open, an encoding the verifier refuses, an address the SSRF guard refuses). Not evidence either way. `detail` says why. Also used instead of `not_found` when the quote is missing from a page that looks like a bot check or login wall (fewer than 400 visible characters *and* a block phrase such as "captcha", "verify you are human", "sign in to continue"); `detail` then starts with `blocked:`. A quote found on such a page still verifies. |
 | `too_short` | Quote weight below 20 after normalisation, where Hangul, kana and CJK ideographs (supplementary planes included) count 2 and every other character, punctuation included, 1 (10 Korean syllables, or 20 Latin characters). Cannot prove anything. |
 
 Normalisation for matching: Unicode NFKC, curly quotes → straight, en/em dashes and minus → `-`,

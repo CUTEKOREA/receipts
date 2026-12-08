@@ -92,6 +92,8 @@ errors no source can: a share that does not match the numbers listed right befor
    neighbouring lines: tables usually come out one cell per line, so a hit alone shows a lone cell.
    A `WARNING:` line means the page may be a bot check, a login wall or an empty result: read what was
    saved before concluding the source is silent, and find another copy if it is not the real page.
+   `verify.py` records a missing quote on a short page that names a block phrase as `fetch_failed`
+   (`detail` `blocked: …`), not `not_found`: no evidence either way, so the sentence stays ⚠️.
    If a refetch fails, the earlier good snapshot is kept.
 3. **Copy** the quote from that printed output. Do not retype it, do not paraphrase it, do not fix its typos,
    do not join two sentences. At least 20 characters (Korean, Chinese and Japanese characters count double, so 10 of them is enough), one contiguous span, the shortest span that carries the fact.

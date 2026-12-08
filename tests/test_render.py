@@ -81,6 +81,19 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("[source label]", rendered)
         self.assertIn("source label", rendered)
 
+    def test_blocked_receipt_says_why(self):
+        document = {"schema": "receipts/1", "sentences": [{
+            "id": "s1", "para": 1, "text": "A claim.", "effective": "unsupported",
+            "flags": ["unverifiable_receipt"], "cited_checks": [],
+            "receipts": [{"url": "https://example.test/a", "quote": "x" * 30, "stance": "supports",
+                          "status": "fetch_failed",
+                          "detail": "blocked: short page (40 characters) mentioning \"captcha\": bot check or login page"}],
+        }]}
+        rendered = render_document(document)
+        self.assertIn("not the source page (short page (40 characters) mentioning", rendered)
+        self.assertIn("could not be fetched or read", rendered)
+        self.assertNotIn("NOT on page", rendered)
+
     def test_wrong_schema_is_bad_input(self):
         with self.assertRaises(ValueError):
             render_document({"schema": "other", "sentences": []})

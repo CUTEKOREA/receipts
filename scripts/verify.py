@@ -13,6 +13,7 @@ from arith import numbers_in, run_checks
 from data_receipt import check as check_data
 from receipts_lib import (
     archive_url,
+    block_reason,
     match_quote_pdf_spacing,
     FetchResult,
     fetch_url,
@@ -196,12 +197,16 @@ def verify_document(
                         and match_quote_pdf_spacing(receipt["quote"], result.text)):
                     status = "verified"
                     data_detail = "matched ignoring spaces (PDF text layer)"
+            blocked = block_reason(result) if status == "not_found" else None
+            if blocked:
+                # A login wall or bot check served with HTTP 200 is not the source: no evidence either way.
+                status, data_detail = "fetch_failed", "blocked: " + blocked
             receipt["status"] = status
             receipt["snapshot"] = _snapshot_relative(
                 receipt["url"], sources, destination
             )
             receipt["fetched_at"] = result.fetched_at
-            receipt["detail"] = result.detail if status == "fetch_failed" else data_detail
+            receipt["detail"] = data_detail if blocked or status != "fetch_failed" else result.detail
             if status != "verified":
                 suffix = ""
                 if receipt["detail"]:
@@ -229,15 +234,18 @@ def verify_document(
                     if result.ok
                     else "fetch_failed"
                 )
+                blocked = block_reason(result) if status == "not_found" else None
+                if blocked:
+                    status = "fetch_failed"
                 row = {
                     "url": citation["url"],
                     "quote": quote,
                     "status": status,
                 }
                 if status == "fetch_failed":
-                    row["detail"] = result.detail
+                    row["detail"] = "blocked: " + blocked if blocked else result.detail
                 cited_checks.append(row)
-                quote_checks.append((result.ok, status))
+                quote_checks.append((status != "fetch_failed", status))
             if quote_checks and all(
                 fetched and status == "not_found"
                 for fetched, status in quote_checks

@@ -147,7 +147,7 @@ python3 evals/score.py
 - 데이터베이스에서 직접 집계한 수치처럼 그 값을 적은 웹 문장이 없는 주장은 ⚠️로 남습니다. 인용할 문장이 없기 때문입니다.
 - 인용문이 문장을 뒷받침하는지, 반박하는지는 모델이 판단합니다. 독자가 확인할 수 있도록 근거 옆에 표시합니다.
 - JS 전용 페이지, 로그인 장벽, 스캔 PDF, 열 때 비밀번호가 필요한 PDF, pypdf가 없을 때의 PDF는 `fetch_failed`로 처리될 수 있습니다. 검증 가능한 다른 1차 출처를 확보하지 못하면 ⚠️로 남습니다.
-- 로그인·유료 벽 페이지가 HTTP 200으로 오면 그 화면을 본문으로 읽습니다. 그 뒤에 있는 진짜 인용은 `not_found`가 됩니다. 에이전트가 그 문장을 `supported`·`contradicted`로 판정했고 검증된 영수증이 없으면 `fake_receipt`가 붙습니다([규칙](docs/schema.md#effective-verdict-set-by-verifypy-shown-by-renderpy)). 스크립트가 읽을 수 있는 사본을 인용하세요.
+- HTTP 200으로 온 로그인·유료 벽·봇 확인 화면은 짧고(보이는 글자 400자 미만) 차단 문구("captcha", "sign in to continue" 등)가 있을 때만 알아봅니다. 이때 인용이 없으면 `not_found`가 아니라 `fetch_failed`(`detail`이 `blocked:`로 시작)가 되고, 문장은 `fake_receipt`가 아닌 ⚠️ `unverifiable_receipt`가 됩니다. 메뉴와 미리보기 글이 붙은 긴 유료 벽은 여전히 본문으로 읽혀, 그 뒤의 진짜 인용은 `not_found`·`fake_receipt`가 됩니다. 스크립트가 읽을 수 있는 사본을 인용하세요.
 - 페이지 인코딩은 브라우저와 같은 WHATWG 순서(BOM → HTTP charset → 앞 1024바이트의 `<meta>` → UTF-8)로 판별합니다. 규칙은 [docs/schema.md](docs/schema.md#how-verifypy-reads-a-fetched-page)에 있습니다.
 - `fetch.py`는 봇 확인·로그인 화면처럼 보이는 짧은 페이지와 결과가 비어 있는 JSON에 `WARNING:`을 출력합니다. 휴리스틱이라 차단 페이지를 놓치거나 짧은 실제 페이지를 잘못 표시할 수 있습니다.
 - 판정은 실행 당일 받은 페이지를 기준으로 합니다. 이후 페이지가 바뀔 수 있습니다.

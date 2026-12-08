@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock as mock
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -182,6 +183,44 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(checked["cited_checks"][0]["status"], "verified")
         self.assertNotIn("cited_quote_missing", checked["flags"])
         self.assertFalse(exit_problem)
+
+    def _verify_against(self, page_text, document):
+        page = FetchResult(GOOD_URL, GOOD_URL, "ok", "text/html", "2026-12-07T00:00:00Z", page_text, None)
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch("verify.fetch_url", return_value=page):
+            return verify_document(document, os.path.join(temporary, "sources"),
+                                   os.path.join(temporary, "receipts.json"))
+
+    def test_block_page_is_unverifiable_not_fake(self):
+        # A real quote behind a login wall served with HTTP 200 must not read as a fabricated receipt.
+        document = {"schema": "receipts/1", "sentences": [
+            sentence("s1", "supported", [receipt()]),
+            sentence("s2", "unsupported", cited=[{"url": GOOD_URL}],
+                     inline_quotes=["words the cited page is said to contain somewhere"]),
+        ]}
+        verified, problems, exit_problem = self._verify_against(
+            "Just a moment... Checking your browser before accessing example.test.", document)
+        first, second = verified["sentences"]
+        self.assertEqual(first["receipts"][0]["status"], "fetch_failed")
+        self.assertIn("blocked", first["receipts"][0]["detail"])
+        self.assertIn("checking your browser", first["receipts"][0]["detail"])
+        self.assertEqual(first["flags"], ["unverifiable_receipt"])
+        self.assertEqual(second["cited_checks"][0]["status"], "fetch_failed")
+        self.assertNotIn("cited_quote_missing", second["flags"])
+        self.assertTrue(exit_problem)
+        self.assertTrue(any("blocked" in line for line in problems))
+
+    def test_short_real_page_still_catches_fake_quote(self):
+        # Same length, no block marker: the page is read as the source, so a missing quote stays fake.
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        verified, _, _ = self._verify_against("Notice. The office is closed on Monday for repairs.", document)
+        self.assertEqual(verified["sentences"][0]["receipts"][0]["status"], "not_found")
+        self.assertEqual(verified["sentences"][0]["flags"], ["fake_receipt"])
+
+    def test_quote_found_on_short_block_like_page_still_verifies(self):
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        verified, _, _ = self._verify_against("Access denied for some. " + GOOD_QUOTE, document)
+        self.assertEqual(verified["sentences"][0]["receipts"][0]["status"], "verified")
 
     def test_offline_missing_snapshot_is_fetch_failed_and_exits_one(self):
         document = {

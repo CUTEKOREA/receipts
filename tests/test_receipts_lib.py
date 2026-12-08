@@ -17,6 +17,7 @@ from receipts_lib import (
     read_snapshot,
     quote_weight,
     snapshot_name,
+    block_reason,
     suspicion,
     write_snapshot,
 )
@@ -107,6 +108,13 @@ class SnapshotAndSuspicionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as sources:
             write_snapshot(_failure("https://example.test/a", "HTTP 503"), sources)
             self.assertEqual(read_snapshot("https://example.test/a", sources).detail, "HTTP 503")
+
+    def test_block_reason_needs_short_page_and_marker(self):
+        self.assertIn("bot check", block_reason(_ok("Please sign in to continue reading.")))
+        self.assertIsNone(block_reason(_ok("Notice: the office is closed on Monday.")))
+        self.assertIsNone(block_reason(_ok("Access denied was the court's phrase. " * 20)))
+        self.assertIsNone(block_reason(_ok('{"error": "access denied"}', "application/json")))
+        self.assertIsNone(block_reason(_failure("https://example.test/a", "HTTP 403")))
 
     def test_suspicion(self):
         self.assertIn("bot check", suspicion(_ok("Just a moment... Checking your browser")))
