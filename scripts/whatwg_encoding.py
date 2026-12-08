@@ -96,7 +96,7 @@ def parse_mime_type(header: Optional[str]) -> Optional[Tuple[str, Dict[str, str]
         start = pos
         while pos < len(text) and text[pos] not in ";=":
             pos += 1
-        name = text[start:pos].lower()
+        name = _ascii_lower(text[start:pos])  # ASCII only: U+212A must not become "k"
         if pos < len(text):
             if text[pos] == ";":
                 continue
@@ -143,13 +143,16 @@ def _http_quoted_string(text: str, pos: int) -> Tuple[str, int]:
     return "".join(value), pos
 
 
+def _ascii_lower(value: str) -> str:
+    return "".join(chr(ord(c) + 0x20) if "A" <= c <= "Z" else c for c in value)
+
+
 def get_encoding(label: Optional[str]) -> Optional[str]:
     """WHATWG "get an encoding": trim ASCII whitespace, lowercase ASCII, look up."""
     if label is None:
         return None
     trimmed = label.strip(_STR_WHITESPACE)
-    lowered = "".join(c.lower() if "A" <= c <= "Z" else c for c in trimmed)
-    return LABELS.get(lowered)
+    return LABELS.get(_ascii_lower(trimmed))
 
 
 def bom_sniff(body: bytes) -> Tuple[Optional[str], int]:

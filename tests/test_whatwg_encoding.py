@@ -150,6 +150,8 @@ class MimeTests(unittest.TestCase):
         ('text/html; charset="a\\"b"', ("text/html", {"charset": 'a"b'})),
         ("text/html;charset=;charset=gbk", ("text/html", {"charset": "gbk"})),
         ("text/html ; charset = gbk", ("text/html", {})),
+        ("text/plain; \u212a=1", ("text/plain", {})),  # ASCII lowercasing only
+        ("text/plain; \u212aey=1; KEY=2", ("text/plain", {"key": "2"})),
         ("nonsense", None),
         ("/html", None),
         (None, None),
