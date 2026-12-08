@@ -68,6 +68,8 @@ The script also checks quotations already in the input. A quotation absent from 
 
 **Data receipts.** A figure that comes from a database has no sentence to quote. The agent can give the API query and the path to the value instead; the script runs the query itself and compares. API keys stay in environment variables.
 
+**Archived copies (opt-in).** `verify.py --archive` saves each verified source to the Wayback Machine and links the copy, so the receipt survives the page changing. It sends the URLs to archive.org and the copies are public, so it is off by default.
+
 **Edited drafts.** `split.py --previous old.json` keeps the work on sentences that did not change, so only new or edited sentences need checking. Every receipt is still re-fetched.
 
 **Arithmetic.** When a sentence says "these four are 94.5% of the total" and the numbers listed before it add up to 95.7%, the script recomputes it and the sentence gets ❌ `math_mismatch`, no source needed.

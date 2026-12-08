@@ -301,14 +301,24 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
     if not names:
         return _fetch_url(url, timeout)
     secrets = {name: os.environ[name] for name in names}
-    result = _fetch_url(ENV_RE.sub(lambda match: secrets[match.group(1)], url), timeout)
+    result = _fetch_url(
+        ENV_RE.sub(lambda match: urllib.parse.quote(secrets[match.group(1)], safe=""), url), timeout
+    )
+    forms = []
+    for name, secret in secrets.items():
+        for form in {secret, urllib.parse.quote(secret, safe=""), urllib.parse.quote_plus(secret),
+                     json.dumps(secret)[1:-1], secret.replace("/", "\\/")}:
+            # case-insensitive so %2f and %2F both match; over-redacting a look-alike is harmless
+            forms.append((re.compile(re.escape(form), re.IGNORECASE), "${" + name + "}", len(form)))
+    forms.sort(key=lambda entry: -entry[2])  # longest first so a partial form never splits one
 
     def redact(value: Optional[str]) -> Optional[str]:
+        # shortcut: a server that echoes the key in some other encoding (base64, hashed) is not caught;
+        # use keys that only read public data.
         if value is None:
             return None
-        for name, secret in secrets.items():
-            value = value.replace(secret, "${" + name + "}")
-            value = value.replace(urllib.parse.quote(secret, safe=""), "${" + name + "}")
+        for pattern, placeholder, _ in forms:
+            value = pattern.sub(lambda _match: placeholder, value)
         return value
 
     result.url = url
@@ -316,6 +326,31 @@ def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
     result.detail = redact(result.detail)
     result.text = redact(result.text) or ""
     return result
+
+
+WAYBACK_SAVE = "https://web.archive.org/save/"
+WAYBACK_COPY_RE = re.compile(r"^https://web\.archive\.org/web/\d{14}/")
+
+
+def archive_url(url: str, timeout: int = 90) -> Tuple[Optional[str], Optional[str]]:
+    """Ask the Wayback Machine to save `url` now. Returns (archived copy URL, None) or (None, why not).
+
+    The URL leaves this machine for archive.org and the copy is public, so verify.py only calls this
+    with --archive. URLs holding ${NAME} keys are never sent.
+    """
+    if ENV_RE.search(url):
+        return None, "not archived: the URL takes an API key"
+    request = urllib.request.Request(WAYBACK_SAVE + url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            final = response.geturl()
+            location = response.headers.get("Content-Location") or ""
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        return None, "archive.org did not save it ({})".format(getattr(error, "code", None) or error.__class__.__name__)
+    for candidate in (final, urllib.parse.urljoin("https://web.archive.org", location)):
+        if WAYBACK_COPY_RE.match(candidate):
+            return candidate, None
+    return None, "archive.org gave no copy address"
 
 
 def _fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:

@@ -130,9 +130,10 @@ def _flag_text(sentence: Dict[str, Any]) -> str:
 
 def _data_text(receipt: Dict[str, Any]) -> str:
     spec = receipt.get("data") if isinstance(receipt.get("data"), dict) else {}
+    steps = spec.get("path") if isinstance(spec.get("path"), list) else []
     path = " → ".join(
-        json.dumps(step, ensure_ascii=False) if not isinstance(step, str) else step
-        for step in spec.get("path", []) if isinstance(spec.get("path"), list)
+        json.dumps(step, ensure_ascii=False, default=str) if not isinstance(step, str) else step
+        for step in steps
     )
     actual = receipt.get("actual")
     return "Data: {} = {}{}".format(
@@ -162,6 +163,9 @@ def _receipt_html(receipt: Dict[str, Any]) -> str:
         target = text_fragment_url(url, str(receipt.get("quote") or ""))
         if target:
             jump = " · " + _external_link(target, "show on page")
+    copy = str(receipt.get("archive_url") or "")
+    if copy.startswith("https://web.archive.org/web/"):
+        jump += " · " + _external_link(copy, "archived copy")
     return (
         '<div class="receipt">'
         "<blockquote>{}</blockquote>"

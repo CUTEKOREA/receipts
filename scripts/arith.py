@@ -8,13 +8,27 @@ written with. The agent picks the formula; the script decides whether the stated
 
 import ast
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from typing import Dict, Iterable, Optional, Set, Tuple
 
 NUMBER_RE = re.compile(r"(?<![\d.])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d,])|(?<![\d.,])\d+(?:\.\d+)?")
 # Unit constants an expression may use without the text stating them (percent, per mille, scales).
 FREE_CONSTANTS = {Decimal(1), Decimal(100), Decimal(1000), Decimal(1000000), Decimal(1000000000)}
 MAX_EXPR_CHARS = 400
+
+
+SIGNED_RE = re.compile(r"(?<![\w.,])[-\u2212]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\d,])")
+
+
+def signed_numbers_in(text: str) -> Set[Decimal]:
+    """Numbers with their sign ("-3" is -3, "2020-2024" is two positive numbers)."""
+    found = set()
+    for match in SIGNED_RE.finditer(text):
+        try:
+            found.add(Decimal(match.group(0).replace(",", "").replace("\u2212", "-")))
+        except InvalidOperation:
+            continue
+    return found
 
 
 def numbers_in(text: str) -> Set[Decimal]:
@@ -28,19 +42,20 @@ def numbers_in(text: str) -> Set[Decimal]:
     return found
 
 
-def _evaluate(node: ast.AST, operands: list) -> Decimal:
+def _evaluate(node: ast.AST, operands: list, source: str = "") -> Decimal:
     if isinstance(node, ast.Expression):
-        return _evaluate(node.body, operands)
+        return _evaluate(node.body, operands, source)
     if isinstance(node, ast.Constant) and type(node.value) in (int, float):
-        value = Decimal(str(node.value))
+        # The literal as written: float() would turn 9007199254740993.0 into ...992.
+        value = Decimal(ast.get_source_segment(source, node) or str(node.value))
         operands.append(value)
         return value
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
-        value = _evaluate(node.operand, operands)
+        value = _evaluate(node.operand, operands, source)
         return -value if isinstance(node.op, ast.USub) else value
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
-        left = _evaluate(node.left, operands)
-        right = _evaluate(node.right, operands)
+        left = _evaluate(node.left, operands, source)
+        right = _evaluate(node.right, operands, source)
         if isinstance(node.op, ast.Add):
             return left + right
         if isinstance(node.op, ast.Sub):
@@ -57,12 +72,15 @@ def evaluate(expr: str) -> Tuple[Decimal, list]:
     """Return (value, operands). Raises ValueError for anything but plain arithmetic."""
     if len(expr) > MAX_EXPR_CHARS:
         raise ValueError("expression longer than {} characters".format(MAX_EXPR_CHARS))
+    source = expr.replace(",", "")
     try:
-        tree = ast.parse(expr.replace(",", ""), mode="eval")
+        tree = ast.parse(source, mode="eval")
     except SyntaxError as error:
         raise ValueError("not an arithmetic expression ({})".format(error.msg))
     operands: list = []
-    return _evaluate(tree, operands), operands
+    with localcontext() as context:
+        context.prec = 60
+        return _evaluate(tree, operands, source), operands
 
 
 def tolerance(stated: str) -> Decimal:
@@ -82,7 +100,7 @@ def check(entry: Dict, sentence_text: str, document_numbers: Iterable[Decimal]) 
         stated_value = Decimal(stated_clean)
     except InvalidOperation:
         return dict(result, status="invalid", computed=None, detail="stated is not a number")
-    if stated_value not in numbers_in(sentence_text):
+    if not stated_value.is_finite() or stated_value not in signed_numbers_in(sentence_text):
         return dict(result, status="invalid", computed=None,
                     detail="stated {} is not written in the sentence".format(stated))
     try:
@@ -95,8 +113,13 @@ def check(entry: Dict, sentence_text: str, document_numbers: Iterable[Decimal]) 
         return dict(result, status="invalid", computed=None,
                     detail="operands not in the text or a verified quote: {}".format(", ".join(missing)))
     places = len(stated_clean.split(".", 1)[1]) if "." in stated_clean else 0
-    shown = format(value.quantize(Decimal(1).scaleb(-(places + 2))), "f")
-    status = "consistent" if abs(value - stated_value) <= tolerance(stated_clean) else "mismatch"
+    try:
+        with localcontext() as context:
+            context.prec = 60
+            shown = format(value.quantize(Decimal(1).scaleb(-(places + 2))), "f")
+            status = "consistent" if abs(value - stated_value) <= tolerance(stated_clean) else "mismatch"
+    except ArithmeticError:
+        return dict(result, status="invalid", computed=None, detail="number too long to compare")
     return dict(result, status=status, computed=shown, detail=None)
 
 

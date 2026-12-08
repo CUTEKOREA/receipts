@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from arith import numbers_in, run_checks
 from data_receipt import check as check_data
 from receipts_lib import (
+    archive_url,
     match_quote_pdf_spacing,
     FetchResult,
     fetch_url,
@@ -38,6 +39,12 @@ def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
     parser.add_argument("--sources", required=True, help="snapshot directory")
     parser.add_argument(
         "--offline", action="store_true", help="use snapshots without network access"
+    )
+    parser.add_argument(
+        "--archive",
+        action="store_true",
+        help="also save each verified source to the Wayback Machine (sends the URLs to archive.org; "
+        "the copies are public) and record archive_url",
     )
     parser.add_argument("-o", "--output", help="output path (default: rewrite RECEIPTS)")
     return parser.parse_args(argv)
@@ -161,6 +168,7 @@ def verify_document(
     sources: str,
     destination: str,
     offline: bool = False,
+    archive: bool = False,
 ) -> Tuple[Dict[str, Any], List[str], bool]:
     sentences = _validate(document)
     results: Dict[str, FetchResult] = {}
@@ -281,6 +289,21 @@ def verify_document(
             sentence["effective"] = "contradicted"
             sentence["flags"].append("math_mismatch")
 
+    if archive and not offline:
+        # Each verified source once, so the page as checked stays readable after it changes.
+        copies: Dict[str, Tuple[Any, Any]] = {}
+        for sentence in sentences:
+            for receipt in sentence.get("receipts", []):
+                if receipt.get("status") != "verified":
+                    continue
+                if receipt["url"] not in copies:
+                    copies[receipt["url"]] = archive_url(receipt["url"])
+                receipt["archive_url"], receipt["archive_detail"] = copies[receipt["url"]]
+        failed = sum(1 for copy, _ in copies.values() if copy is None)
+        if failed:
+            problem_lines.append("archive: {} of {} sources not archived (see archive_detail)".format(
+                failed, len(copies)))
+
     effective_counts = {
         name: sum(1 for sentence in sentences if sentence["effective"] == name)
         for name in (
@@ -333,7 +356,7 @@ def main(argv: Sequence[str] = None) -> int:
         with open(args.receipts, "r", encoding="utf-8") as handle:
             document = json.load(handle)
         document, problems, exit_problem = verify_document(
-            document, args.sources, destination, args.offline
+            document, args.sources, destination, args.offline, args.archive
         )
         _write_json(destination, document)
     except (OSError, UnicodeError, json.JSONDecodeError, InputError) as error:

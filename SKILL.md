@@ -153,6 +153,12 @@ checks each quote against that fresh copy. A quote that is not on the page becom
 `cited_quote_missing`; `1` any receipt is `not_found`, `too_short` or `fetch_failed`, an arithmetic check is invalid, or the
 text quotes a cited page that lacks the words; `2` bad input. On `1`, go back to Step 4 for the listed sentences only
 (copy the quote again from `fetch.py` output, or drop a receipt whose page cannot be fetched), then rerun.
+
+Only when the user asks for archived copies, add `--archive` on the last run: each verified source is
+saved to the Wayback Machine and the receipt gets `archive_url`, so the page as checked stays readable
+after it changes. This sends every verified URL to archive.org and the copies are public; never use it
+for private or internal pages. URLs holding `${NAME}` keys are never sent. A failed save is listed but
+does not change the exit code.
 Do not edit `status`, `effective`, `flags` or `summary` by hand; `verify.py` overwrites them.
 
 ## Step 6 — Report

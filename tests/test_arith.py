@@ -76,3 +76,15 @@ class ArithTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ArithReviewRegressionTests(unittest.TestCase):
+    def test_sign_exact_literals_and_long_decimals(self):
+        self.assertEqual(check({"expr": "2+1", "stated": "3"}, "2 plus 1 is -3.", numbers_in("2 1"))["status"], "invalid")
+        self.assertEqual(check({"expr": "2-5", "stated": "-3"}, "2 minus 5 is -3.", numbers_in("2 5"))["status"], "consistent")
+        self.assertEqual(check({"expr": "2024-2020", "stated": "4"}, "From 2020-2024, 4 years.", numbers_in("2020-2024"))["status"], "consistent")
+        big = "9007199254740993.0-9007199254740992.0"
+        self.assertEqual(check({"expr": big, "stated": "0"}, "the gap is 0.", numbers_in(big))["status"], "mismatch")
+        long_stated = "0." + "3" * 40
+        result = check({"expr": "1/3", "stated": long_stated}, "1 / 3 = {}".format(long_stated), numbers_in("1 3"))
+        self.assertIn(result["status"], ("consistent", "invalid"))

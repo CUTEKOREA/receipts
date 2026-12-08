@@ -114,3 +114,34 @@ class VerifyIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DataReviewRegressionTests(unittest.TestCase):
+    def test_exact_big_float_bools_nulls_nan_and_huge_csv(self):
+        self.assertEqual(check('{"v":9007199254740993.0}', {"path": ["v"], "value": "9007199254740992"})[0], "not_found")
+        self.assertEqual(check('{"rows":[{"id":true,"v":99}]}', {"path": ["rows", {"id": 1}, "v"], "value": "99"})[0], "not_found")
+        self.assertEqual(check('{"rows":[{"id":true,"v":99}]}', {"path": ["rows", {"id": True}, "v"], "value": "99"})[0], "verified")
+        self.assertEqual(check('{"v":true}', {"path": ["v"], "value": "true"})[0], "verified")
+        self.assertEqual(check('{"v":null}', {"path": ["v"], "value": "null"})[0], "verified")
+        self.assertEqual(check("Value\nNaN\n", {"path": [0, "Value"], "value": "0"})[0], "not_found")
+        status, _, detail = check("Text,Value\n" + "x" * 140000 + ",12\n", {"path": [0, "Value"], "value": "12"})
+        self.assertEqual(status, "not_found")
+        self.assertIn("CSV", detail)
+
+    def test_key_with_reserved_characters_is_encoded_and_redacted_everywhere(self):
+        secret = "canary/A+B=42"
+        seen = {}
+
+        def urlopen(request, timeout):
+            seen["url"] = request.full_url
+            return _fake_response(b'{"v": "canary\\/A+B=42"}', "application/json",
+                                  "https://api.example.test/final?key=canary%2fa%2bb%3d42".replace("a%2bb", "A%2bB"))
+
+        with mock.patch.dict(os.environ, {"REVIEW_KEY": secret}), \
+                mock.patch("urllib.request.urlopen", side_effect=urlopen):
+            result = fetch_url("https://api.example.test/q?key=${REVIEW_KEY}")
+        import urllib.parse
+        self.assertEqual(urllib.parse.parse_qs(urllib.parse.urlsplit(seen["url"]).query)["key"][0], secret)
+        dumped = result.final_url + result.text + json.dumps(result.metadata())
+        self.assertNotIn("canary", dumped)
+        self.assertNotIn("A%2bB", dumped)

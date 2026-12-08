@@ -24,16 +24,28 @@ class PathError(Exception):
 def parse_table(text: str) -> Any:
     """JSON if it parses, else CSV as a list of row objects (header row = keys)."""
     try:
-        return json.loads(text)
+        return json.loads(text, parse_float=Decimal)  # keep 9007199254740993.0 exact
     except ValueError:
         pass
-    rows = list(csv.DictReader(io.StringIO(text)))
+    try:
+        rows = list(csv.DictReader(io.StringIO(text)))
+    except csv.Error as error:
+        raise PathError("CSV could not be read ({})".format(error))
     if not rows:
         raise PathError("response is neither JSON nor CSV with a header row")
     return rows
 
 
+def _literal(value: Any) -> str:
+    """How the response wrote a value: true/false/null as JSON spells them, numbers as written."""
+    if value is None or isinstance(value, bool):
+        return json.dumps(value)
+    return str(value)
+
+
 def _same(left: Any, right: Any) -> bool:
+    if isinstance(left, bool) or isinstance(right, bool) or left is None or right is None:
+        return _literal(left) == _literal(right)  # True is not 1, None is not "None"
     if left == right:
         return True
     try:
@@ -76,12 +88,16 @@ def walk(document: Any, path: List[Any]) -> Any:
 
 def compare(actual: Any, expected: str) -> bool:
     """Numbers compare at the precision `expected` is written with; text after normalisation."""
+    if actual is None or isinstance(actual, bool):
+        return _literal(actual) == expected.strip()
     expected_clean = expected.replace(",", "").strip()
     try:
         expected_number = Decimal(expected_clean)
         actual_number = Decimal(str(actual).replace(",", "").strip())
     except InvalidOperation:
         return normalise(str(actual)) == normalise(expected)
+    if not (expected_number.is_finite() and actual_number.is_finite()):
+        return False
     return abs(actual_number - expected_number) <= tolerance(expected_clean)
 
 
@@ -95,7 +111,7 @@ def check(text: str, spec: Any) -> Tuple[str, Optional[str], Optional[str]]:
         actual = walk(parse_table(text), spec["path"])
     except PathError as error:
         return "not_found", None, str(error)
-    shown = json.dumps(actual, ensure_ascii=False) if not isinstance(actual, str) else actual
+    shown = _literal(actual)
     if compare(actual, spec["value"]):
         return "verified", shown, None
     return "not_found", shown, "value at path is {}, receipt says {}".format(shown, spec["value"])
