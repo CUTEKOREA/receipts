@@ -110,15 +110,30 @@ def _flag_text(sentence: Dict[str, Any]) -> str:
     return "; ".join(messages)
 
 
+def _data_text(receipt: Dict[str, Any]) -> str:
+    spec = receipt.get("data") if isinstance(receipt.get("data"), dict) else {}
+    path = " → ".join(
+        json.dumps(step, ensure_ascii=False) if not isinstance(step, str) else step
+        for step in spec.get("path", []) if isinstance(spec.get("path"), list)
+    )
+    actual = receipt.get("actual")
+    return "Data: {} = {}{}".format(
+        path or "?",
+        actual if actual is not None else "?",
+        "" if actual is not None and receipt.get("status") == "verified"
+        else " (receipt says {})".format(spec.get("value")),
+    )
+
+
 def _receipt_html(receipt: Dict[str, Any]) -> str:
     url = str(receipt.get("url") or "")
-    quote = html.escape(str(receipt.get("quote") or ""))
+    quote = html.escape(_data_text(receipt) if "data" in receipt else str(receipt.get("quote") or ""))
     status = receipt.get("status")
     fetched = str(receipt.get("fetched_at") or "")[:10]
     if status == "verified":
         stamp = "found on page · fetched {}".format(fetched or "unknown date")
     elif status == "not_found":
-        stamp = "NOT on page"
+        stamp = "value differs or path not found" if "data" in receipt else "NOT on page"
     else:
         detail = receipt.get("detail") or (
             "quote is too short" if status == "too_short" else "unknown error"

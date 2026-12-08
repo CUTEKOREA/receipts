@@ -2,6 +2,7 @@
 """Fetch a source page, save a snapshot, and print useful text lines."""
 
 import argparse
+import json
 import os
 import sys
 from typing import Sequence
@@ -45,6 +46,11 @@ def main(argv: Sequence[str] = None) -> int:
         return 2
 
     lines = result.text.splitlines()
+    if result.ok and result.content_type and "json" in result.content_type:
+        try:  # one-line JSON is unreadable and greps to one huge line; show it indented
+            lines = json.dumps(json.loads(result.text), indent=1, ensure_ascii=False).splitlines()
+        except ValueError:
+            pass
     print(
         "# {} -> {} | {} | {} lines | saved {}".format(
             args.url, result.final_url, result.status, len(lines), text_path

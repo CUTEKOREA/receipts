@@ -76,7 +76,7 @@ errors no source can: a share that does not match the numbers listed right befor
    ```
 
    It saves the snapshot `verify.py` will use and prints matching lines with line numbers.
-   `--grep` is plain text, case-insensitive, not a regex (`3.25`, not `3\.25`). Add `--context 3` to see
+   JSON responses are printed indented. `--grep` is plain text, case-insensitive, not a regex (`3.25`, not `3\.25`). Add `--context 3` to see
    neighbouring lines: tables usually come out one cell per line, so a hit alone shows a lone cell.
    A `WARNING:` line means the page may be a bot check, a login wall or an empty result: read what was
    saved before concluding the source is silent, and find another copy if it is not the real page.
@@ -99,6 +99,23 @@ errors no source can: a share that does not match the numbers listed right befor
    `receipts` is a list: several receipts for one sentence are fine (one per part of the claim).
    `note` is one line; start it with what would make the sentence wrong (see below).
    A `contradicted` sentence also gets `correction`: the right version, from the receipt.
+
+**Data receipts.** A figure that comes from a database (FAOSTAT, UN Comtrade, KOSIS, a statistics API)
+has no sentence to quote. Give a data receipt instead of a quote: the query URL that returns JSON or CSV,
+the path to the value, and the value as the response has it.
+
+```json
+{"url": "https://comtradeapi.un.org/public/v1/preview/C/A/HS?reporterCode=410&period=2024&cmdCode=160559&flowCode=M",
+ "data": {"path": ["data", {"partnerCode": 826}, "primaryValue"], "value": "30455407"},
+ "stance": "supports"}
+```
+
+Path steps: a string is a key (or a CSV column), a number is a list index, an object picks the one
+list element or CSV row whose fields equal it (none or several is an error). `value` is compared at
+the precision you write it with. Look at the response with `fetch.py` first (JSON is printed indented).
+An API key goes in the URL as `${NAME}` and is read from the environment variable `NAME`; it is never
+written to the snapshot, the JSON or the page. Use the query that states the figure; if the sentence
+rounds it ("$30.5M from the UK"), the receipt still carries the API's own value and the rounding is your judgement.
 
 Rules for judging:
 

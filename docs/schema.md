@@ -51,7 +51,7 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 | Field | Written by | Meaning |
 |---|---|---|
 | `id`, `para`, `start`, `end`, `text`, `hint`, `cited`, `inline_quotes` | `split.py` | Stable sentence IDs (`s1`…) with character offsets into the original file. `hint` is `claim` when the sentence has a digit, a quoted span, a capitalised name mid-sentence, a superlative, or a link; otherwise `context`. It is a hint only. Markdown headings, front matter and fenced code are skipped; each list item starts a new sentence and its marker is not part of `text`; each table row is one entry, never split and the `|---|` rule row is skipped. |
-| `verdict`, `note`, `correction`, `receipts[].url/quote/stance`, `checks[].expr/stated` | the agent | `verdict` ∈ `supported`, `unsupported`, `contradicted`, `not_a_claim`. `stance` ∈ `supports`, `contradicts`. `correction` is required for `contradicted`. |
+| `verdict`, `note`, `correction`, `receipts[].url/quote/stance` or `receipts[].url/data/stance`, `checks[].expr/stated` | the agent | `verdict` ∈ `supported`, `unsupported`, `contradicted`, `not_a_claim`. `stance` ∈ `supports`, `contradicts`. `correction` is required for `contradicted`. |
 | `receipts[].status/snapshot/fetched_at/detail`, `cited_checks`, `check_results`, `effective`, `flags`, `summary`, `verified_with` (`live-fetch` or `offline-snapshots`; render.py labels offline runs) | `verify.py` | What a script proved. The agent never writes these; `verify.py` overwrites them. |
 
 ## Receipt status (set by `verify.py`)
@@ -126,6 +126,15 @@ Independent of the agent: if a sentence has `cited` URLs and `inline_quotes`, `v
 inline quote against each cited URL and records `cited_checks`. If every cited page was fetched and the
 quote is on none of them, the sentence gets flag `cited_quote_missing` and its `effective` verdict can be
 no better than `unsupported`. This catches a draft that puts words in a source's mouth before any model reads it.
+
+**Data receipts** carry `data: {"path": [...], "value": "…"}` instead of `quote` (exactly one of the
+two). `verify.py` fetches the URL (JSON, or CSV read as row objects keyed by the header), walks `path`
+(string = key or column, integer = list index, object = the single element whose fields equal it) and
+compares with `value`: numbers at the precision `value` is written with, text after normalisation.
+It records the value found as `actual`; a different value or a path that does not resolve is
+`not_found` with `detail`. `${NAME}` in a URL is filled from the environment at fetch time and written
+back as `${NAME}` everywhere (URL, snapshot text, metadata); an unset variable is `fetch_failed`.
+`text/csv` is an accepted type.
 
 Also independent of the sources: each `checks` entry is recomputed into `check_results` with
 `status` `consistent`, `mismatch` or `invalid` and the `computed` value. `expr` may hold numbers and

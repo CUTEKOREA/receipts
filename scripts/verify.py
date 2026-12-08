@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 sys.path.insert(0, os.path.dirname(__file__))
 
 from arith import numbers_in, run_checks
+from data_receipt import check as check_data
 from receipts_lib import (
     FetchResult,
     fetch_url,
@@ -73,13 +74,16 @@ def _validate(document: Any) -> List[Dict[str, Any]]:
                         sentence_id, receipt_index, stance
                     )
                 )
-            for field in ("url", "quote"):
-                if not isinstance(receipt.get(field), str) or not receipt[field]:
-                    raise InputError(
-                        "{} receipt {}: missing {}".format(
-                            sentence_id, receipt_index, field
-                        )
+            if not isinstance(receipt.get("url"), str) or not receipt["url"]:
+                raise InputError("{} receipt {}: missing url".format(sentence_id, receipt_index))
+            has_quote = isinstance(receipt.get("quote"), str) and bool(receipt["quote"])
+            has_data = "data" in receipt
+            if has_quote == has_data:
+                raise InputError(
+                    "{} receipt {}: needs exactly one of quote or data".format(
+                        sentence_id, receipt_index
                     )
+                )
         cited = sentence.get("cited", [])
         inline_quotes = sentence.get("inline_quotes", [])
         if not isinstance(cited, list) or not isinstance(inline_quotes, list):
@@ -172,13 +176,19 @@ def verify_document(
         receipts = sentence.get("receipts", [])
         for index, receipt in enumerate(receipts, 1):
             result = results[receipt["url"]]
-            status = match_quote(receipt["quote"], result.text) if result.ok else "fetch_failed"
+            data_detail = None
+            if not result.ok:
+                status = "fetch_failed"
+            elif "data" in receipt:
+                status, receipt["actual"], data_detail = check_data(result.text, receipt["data"])
+            else:
+                status = match_quote(receipt["quote"], result.text)
             receipt["status"] = status
             receipt["snapshot"] = _snapshot_relative(
                 receipt["url"], sources, destination
             )
             receipt["fetched_at"] = result.fetched_at
-            receipt["detail"] = result.detail if status == "fetch_failed" else None
+            receipt["detail"] = result.detail if status == "fetch_failed" else data_detail
             if status != "verified":
                 suffix = ""
                 if receipt["detail"]:
@@ -241,7 +251,7 @@ def verify_document(
         known_numbers |= numbers_in(str(sentence.get("text") or ""))
         for receipt in sentence.get("receipts", []):
             if receipt.get("status") == "verified":
-                known_numbers |= numbers_in(receipt["quote"])
+                known_numbers |= numbers_in(receipt.get("quote") or str(receipt.get("actual") or ""))
     check_counts = {"consistent": 0, "mismatch": 0, "invalid": 0}
     for sentence in sentences:
         results = run_checks(sentence, known_numbers)

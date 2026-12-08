@@ -32,7 +32,9 @@ ACCEPTED_TYPES = {
     "application/xhtml+xml",
     "application/json",
     "application/pdf",
+    "text/csv",
 }
+ENV_RE = re.compile(r"\$\{([A-Z][A-Z0-9_]*)\}")
 HTML_TYPES = {"text/html", "application/xhtml+xml"}
 
 _QUOTE_TRANSLATION = str.maketrans(
@@ -276,6 +278,32 @@ def pdf_to_text(body: bytes) -> Tuple[Optional[str], Optional[str]]:
 
 
 def fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
+    """Fetch one URL. `${NAME}` in it is filled from the environment (API keys) and never written out."""
+    names = ENV_RE.findall(url)
+    missing = [name for name in names if not os.environ.get(name)]
+    if missing:
+        return _failure(url, "environment variable {} is not set".format(", ".join(missing)))
+    if not names:
+        return _fetch_url(url, timeout)
+    secrets = {name: os.environ[name] for name in names}
+    result = _fetch_url(ENV_RE.sub(lambda match: secrets[match.group(1)], url), timeout)
+
+    def redact(value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        for name, secret in secrets.items():
+            value = value.replace(secret, "${" + name + "}")
+            value = value.replace(urllib.parse.quote(secret, safe=""), "${" + name + "}")
+        return value
+
+    result.url = url
+    result.final_url = redact(result.final_url) or url
+    result.detail = redact(result.detail)
+    result.text = redact(result.text) or ""
+    return result
+
+
+def _fetch_url(url: str, timeout: int = TIMEOUT_SECONDS) -> FetchResult:
     """Fetch one URL without raising for ordinary network/content failures."""
     if urllib.parse.urlsplit(url).scheme.lower() not in {"http", "https"}:
         return _failure(url, "unsupported URL scheme")

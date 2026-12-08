@@ -66,6 +66,8 @@ A fabricated quote cannot count as a verified receipt. If no receipt verifies an
 
 The script also checks quotations already in the input. A quotation absent from every successfully fetched cited page gets `cited_quote_missing` and cannot receive ✅.
 
+**Data receipts.** A figure that comes from a database has no sentence to quote. The agent can give the API query and the path to the value instead; the script runs the query itself and compares. API keys stay in environment variables.
+
 **Arithmetic.** When a sentence says "these four are 94.5% of the total" and the numbers listed before it add up to 95.7%, the script recomputes it and the sentence gets ❌ `math_mismatch`, no source needed.
 
 ## Verdicts
