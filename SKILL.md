@@ -32,6 +32,8 @@ You get every sentence with a stable id (`s1`, `s2`, …), its offsets, a `hint`
 the links the text already cites (`cited`) and the quoted spans inside it (`inline_quotes`).
 Markdown headings are left out; each list item starts a new sentence, and each table row is one entry.
 Text pasted into the chat: save it to `receipts-out/input.md` first, unchanged.
+If the text is in a language other than English, Korean, Japanese or Chinese, add `"language": "<BCP 47 tag>"`
+at the top level of `receipts.json` so the page gets the right `<html lang>`.
 
 **Re-checking an edited draft.** Keep the last result and split the new draft against it:
 
@@ -92,6 +94,8 @@ errors no source can: a share that does not match the numbers listed right befor
    neighbouring lines: tables usually come out one cell per line, so a hit alone shows a lone cell.
    A `WARNING:` line means the page may be a bot check, a login wall or an empty result: read what was
    saved before concluding the source is silent, and find another copy if it is not the real page.
+   `verify.py` records a missing quote on a short page that names a block phrase as `fetch_failed`
+   (`detail` `blocked: …`), not `not_found`: no evidence either way, so the sentence stays ⚠️.
    If a refetch fails, the earlier good snapshot is kept.
 3. **Copy** the quote from that printed output. Do not retype it, do not paraphrase it, do not fix its typos,
    do not join two sentences. At least 20 characters (Korean, Chinese and Japanese characters count double, so 10 of them is enough), one contiguous span, the shortest span that carries the fact.
@@ -111,6 +115,25 @@ errors no source can: a share that does not match the numbers listed right befor
    `receipts` is a list: several receipts for one sentence are fine (one per part of the claim).
    `note` is one line; start it with what would make the sentence wrong (see below).
    A `contradicted` sentence also gets `correction`: the right version, from the receipt.
+
+   **Part-claims (optional).** When one sentence carries several facts and only some are backed, keep the
+   sentence verdict as the rules below say (half backed is still `unsupported` or `contradicted`) and add
+   `claims` so the reader sees which part is backed. Give each receipt an `id`, then:
+
+   ```json
+   "receipts": [{"id": "r1", "url": "…", "quote": "…", "stance": "supports"}],
+   "claims": [
+     {"text": "Korea Train Express", "receipts": ["r1"], "verdict": "supported"},
+     {"text": "용산∼목포 호남선", "receipts": [], "verdict": "unsupported", "note": "no page names Yongsan"}
+   ]
+   ```
+
+   - `text` is copied exactly from the sentence (a phrase, not a paraphrase); `verify.py` refuses one that
+     is not in it. Phrases do not overlap.
+   - `receipts` lists ids of this sentence's receipts that back or refute that phrase; `[]` when none.
+   - `verdict` is `supported`, `unsupported` or `contradicted`, judged for that phrase alone. `verify.py`
+     applies the sentence rule to each phrase over its linked receipts (`effective`, `flags`).
+   - Only add claims when parts differ. A sentence that is backed or unbacked as a whole needs none.
 
 **Data receipts.** A figure that comes from a database (FAOSTAT, UN Comtrade, KOSIS, a statistics API)
 has no sentence to quote. Give a data receipt instead of a quote: the query URL that returns JSON or CSV,
@@ -146,6 +169,9 @@ Rules for judging:
 python3 "$SKILL/scripts/verify.py" receipts-out/receipts.json --sources receipts-out/sources
 python3 "$SKILL/scripts/render.py" receipts-out/receipts.json -o receipts-out/receipts.html
 ```
+
+When the result goes into a pull-request comment or a chat message, also run
+`render.py receipts-out/receipts.json --format md` and paste its output; `--format json` is the same for CI.
 
 `verify.py` fetches every receipt URL again itself (it ignores any file already in `sources/`) and
 checks each quote against that fresh copy. A quote that is not on the page becomes

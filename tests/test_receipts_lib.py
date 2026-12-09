@@ -17,6 +17,7 @@ from receipts_lib import (
     read_snapshot,
     quote_weight,
     snapshot_name,
+    block_reason,
     suspicion,
     write_snapshot,
 )
@@ -107,6 +108,55 @@ class SnapshotAndSuspicionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as sources:
             write_snapshot(_failure("https://example.test/a", "HTTP 503"), sources)
             self.assertEqual(read_snapshot("https://example.test/a", sources).detail, "HTTP 503")
+
+    def test_block_reason_needs_short_page_and_marker(self):
+        self.assertIn("bot check", block_reason(_ok("Please sign in to continue reading.")))
+        self.assertIsNone(block_reason(_ok("Notice: the office is closed on Monday.")))
+        self.assertIsNone(block_reason(_ok("Access denied was the court's phrase. " * 20)))
+        self.assertIsNone(block_reason(_ok('{"error": "access denied"}', "application/json")))
+        self.assertIsNone(block_reason(_failure("https://example.test/a", "HTTP 403")))
+
+    def test_long_walls_by_signal_not_length(self):
+        from receipts_lib import FetchResult, login_redirect, wall_signals
+
+        def page(text, signals=()):
+            return FetchResult("https://n.test/a", "https://n.test/a", "ok", "text/html",
+                               "2026-12-08T00:00:00Z", text, None, list(signals))
+
+        article = "The council approved the budget after a long debate over transit funding. " * 70
+        teaser = "The council approved the budget after a long debate. " * 25
+        # Real long articles: a newsletter line, a lone subscriber prompt, paywall markup without a wall phrase.
+        self.assertIsNone(block_reason(page(article + "Subscribe to our newsletter.")))
+        self.assertIsNone(block_reason(page(article + "Already a subscriber? Log in.")))
+        self.assertIsNone(block_reason(page(article, ["paywall markup"])))
+        self.assertIsNone(block_reason(page(article + " To continue reading, see page 2. " * 2)))
+        # Walls.
+        self.assertIn("isAccessibleForFree=false", block_reason(page(article, ["isAccessibleForFree=false"])))
+        self.assertIn("login page", block_reason(page(article, ["redirected to a login page (/login)"])))
+        self.assertIn("paywall markup", block_reason(page(article + "Subscribe to continue.", ["paywall markup"])))
+        self.assertIn("paywall phrases", block_reason(page(
+            teaser + "Subscribe to continue reading. Already a subscriber? Log in to read the rest.")))
+        self.assertIn("paywall phrases", block_reason(page("회의 결과를 보도했다. " * 80 + "구독자 전용 기사입니다. 로그인 후 이용하세요.")))
+
+        self.assertEqual(wall_signals('<script type="application/ld+json">{"isAccessibleForFree": "False"}</script>'),
+                         ["isAccessibleForFree=false"])
+        self.assertEqual(wall_signals('<meta itemprop="isAccessibleForFree" content="false">'),
+                         ["isAccessibleForFree=false"])
+        self.assertEqual(wall_signals('<script>{"isAccessibleForFree": true}</script><div class="article-body">'), [])
+        self.assertEqual(wall_signals('<form><input name=p type="password"></form><div id="paywall-modal">'),
+                         ["password field", "paywall markup"])
+        self.assertEqual(login_redirect("https://n.test/news/1", "https://n.test/account/login?next=/news/1"),
+                         ["redirected to a login page (/account/login)"])
+        self.assertEqual(login_redirect("https://n.test/login-help", "https://n.test/login-help"), [])
+        self.assertEqual(login_redirect("https://n.test/a", "https://n.test/blog/signing-in-tips"), [])
+
+    def test_wall_signals_survive_snapshot(self):
+        from receipts_lib import FetchResult, read_snapshot, write_snapshot
+        result = FetchResult("https://n.test/a", "https://n.test/a", "ok", "text/html", "2026-12-08T00:00:00Z",
+                             "text", None, ["password field"])
+        with tempfile.TemporaryDirectory() as sources:
+            write_snapshot(result, sources)
+            self.assertEqual(read_snapshot("https://n.test/a", sources).signals, ["password field"])
 
     def test_suspicion(self):
         self.assertIn("bot check", suspicion(_ok("Just a moment... Checking your browser")))

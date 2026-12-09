@@ -51,6 +51,8 @@ fact-check draft.md with receipts
 
 Open `receipts-out/receipts.html`. Each sentence gets a verdict; its source quote is one click away, and "show on page" opens the source scrolled to the quote. The skill flags the text without rewriting it.
 
+For a pull-request comment or a chat message, `render.py receipts.json --format md` prints a short Markdown summary (one row per sentence, then the sentences that need attention); `--format json` prints the same as JSON for CI. `verify.py` exit codes are unchanged, and `.github/workflows/test.yml` runs the tests and evals on every push and pull request, in `python:3.9-slim` and `python:3.13-slim` containers, with and without pypdf.
+
 ## How a receipt works
 
 1. **Split.** A script separates the text into sentences.
@@ -72,6 +74,12 @@ The script also checks quotations already in the input. A quotation absent from 
 
 **Arithmetic.** When a sentence says "these four are 94.5% of the total" and the numbers listed before it add up to 95.7%, the script recomputes it and the sentence gets ❌ `math_mismatch`, no source needed.
 
+**SSRF guard.** Receipt URLs come from the text being checked, so the fetcher refuses internal addresses (loopback, private networks, cloud metadata) on the first request and on every redirect, and records why as `fetch_failed`.
+
+**Language and verdict words.** The page's `<html lang>` follows the text (a `language` field in receipts.json wins; otherwise Korean, Japanese or Chinese is detected from the script), and the page wording (headings, verdicts, stamps, footer) is written in Korean, Japanese or Chinese when the text is. Every verdict is also written in words next to its emoji, and screen readers read the word.
+
+**Part-claims.** A sentence with several facts can list its phrases as `claims`, each tied to the receipts behind it. The sentence verdict follows the same rules as before (half backed stays ⚠️), but the page marks it "Partly backed" and colours each phrase by its own verdict, so a backed part no longer looks as bare as the unbacked one.
+
 ## Verdicts
 
 | Mark | Meaning |
@@ -81,7 +89,7 @@ The script also checks quotations already in the input. A quotation absent from 
 | ❌ | The agent judges the claim contradicted, and the script verified a contradicting quote. |
 | · | Not a factual claim: opinion, prediction, framing, or a question. |
 
-See [the schema](docs/schema.md) for the exact rules.
+A ⚠️ sentence whose `claims` include a backed phrase is shown as **partly backed**. See [the schema](docs/schema.md) for the exact rules and [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ## Examples
 
@@ -145,9 +153,11 @@ Comparison recorded on **2026-12-07**; star counts are from the GitHub API on th
 - Figures you computed yourself from a database (no page states them) stay ⚠️: there is no sentence on the web to quote.
 - Whether the quote supports or contradicts the sentence is the model’s judgment, shown beside the evidence.
 - JS-only pages, login barriers, scanned PDFs, PDFs that need a password to open, and PDFs without pypdf installed can produce `fetch_failed`. If no usable primary source can be verified, the claim stays ⚠️.
-- A login or paywall page served with HTTP 200 is read as the page itself, so a real quote from behind it comes back `not_found`; if the agent judged that sentence `supported` or `contradicted` and no receipt for it verifies, it is flagged `fake_receipt` ([rules](docs/schema.md#effective-verdict-set-by-verifypy-shown-by-renderpy)). Quote a copy the script can read.
+- A login, paywall or bot-check page served with HTTP 200 is recognised by signal, not length: a short page (under 400 visible characters) naming a block phrase; or a page of any length whose markup says so (`isAccessibleForFree` false, a password field, a redirect that ended on a login or subscribe path), whose paywall class names come with a wall phrase, or with two or more wall phrases at one or more per 1000 characters. Then a missing quote is `fetch_failed` (`blocked: …`) and the sentence is ⚠️ `unverifiable_receipt`, not `fake_receipt`. A wall with none of these signals (for example one that serves the full article to scripts but cuts it in the browser, or words its prompt in a way the phrase list lacks) is still read as the page. The phrase list covers English, Korean, Japanese and Chinese.
 - Page encodings are detected the way browsers do it (WHATWG: byte order mark, then HTTP charset, then `<meta>` in the first 1024 bytes, then UTF-8). Details and the exact rules are in [docs/schema.md](docs/schema.md#how-verifypy-reads-a-fetched-page).
 - `fetch.py` prints a `WARNING:` for short pages that look like a bot check or login wall and for JSON with no results. It is a heuristic: it can miss a block page and can flag a short real page.
+- The SSRF guard refuses loopback, private, link-local (cloud metadata such as 169.254.169.254) and reserved addresses, also inside IPv4-mapped, NAT64, 6to4 and Teredo addresses, on every hop. Direct connections go to the address it checked, so DNS rebinding cannot slip in. Through an HTTP(S) proxy the target is resolved and checked before the request leaves, but the proxy resolves it again (the address cannot be pinned through a proxy), and a name only the proxy can resolve is passed on unchecked. `RECEIPTS_ALLOW_PRIVATE_HOSTS=1` turns the guard off (for intranet sources you mean to check).
+- Page wording comes in English, Korean, Japanese and Chinese (Simplified). Other languages, Traditional Chinese included, get English wording marked `lang="en"`; the page language is guessed only for Korean, Japanese and Chinese, so give other texts a `language` field. Details from `verify.py` (`HTTP 403`, `blocked: …`) stay in English, and `--format md|json` summaries are English.
 - Verification applies to the page fetched on the day of the run. Pages can change.
 
 ## License

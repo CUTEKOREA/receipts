@@ -6,6 +6,7 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 ```json
 {
   "schema": "receipts/1",
+  "language": "ko",
   "input": {"path": "draft.md", "title": "draft.md", "chars": 1834, "sha256": "…"},
   "checked_at": "2026-12-07",
   "sentences": [
@@ -23,6 +24,7 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
       "correction": null,
       "receipts": [
         {
+          "id": "r1",
           "url": "https://www.python.org/doc/essays/foreword/",
           "quote": "…exact words copied from the page…",
           "stance": "supports",
@@ -33,6 +35,10 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
           "detail": null
         }
       ],
+      "claims": [
+        {"text": "first released in 1991", "receipts": ["r1"], "verdict": "supported",
+         "note": null, "effective": "supported", "flags": []}
+      ],
       "cited_checks": [
         {"url": "https://…", "quote": "…", "status": "not_found"}
       ],
@@ -42,7 +48,8 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
   ],
   "summary": {"sentences": 12, "claims": 9, "supported": 5, "unsupported": 2,
               "contradicted": 1, "not_a_claim": 3, "unchecked": 1,
-              "receipts": 7, "verified": 6, "not_found": 1, "fetch_failed": 0}
+              "receipts": 7, "verified": 6, "not_found": 1, "fetch_failed": 0,
+              "partly_backed": 1}
 }
 ```
 
@@ -54,6 +61,9 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 | `archive_url`, `archive_detail` (receipts) | `verify.py --archive` | Wayback Machine copy saved during this run, or why none was saved. Off by default: the URLs go to archive.org and the copies are public |
 | `carried_from` | `split.py --previous` | id of the unchanged sentence in the earlier run whose verdict, note, correction, checks and receipts (url, quote or data, stance only) were copied |
 | `verdict`, `note`, `correction`, `receipts[].url/quote/stance` or `receipts[].url/data/stance`, `checks[].expr/stated` | the agent | `verdict` ∈ `supported`, `unsupported`, `contradicted`, `not_a_claim`. `stance` ∈ `supports`, `contradicts`. `correction` is required for `contradicted`. |
+| `language` (top level) | the agent, optional | BCP 47 tag of the text (`ko`, `en`, `ja`, `zh-Hant`…) for `<html lang>` and the page wording (ko, ja, zh Simplified; anything else gets English wording marked `lang="en"`). Without it `render.py` guesses from the sentences: Korean, Japanese or Chinese by script share, otherwise `en`. |
+| `receipts[].id`, `claims[].text/receipts/verdict/note` | the agent, optional | Part-claims, see below. `id` is any string unique within the sentence. |
+| `claims[].effective/flags`, `summary.partly_backed` | `verify.py` | Per-phrase verdict over the claim's linked receipts. |
 | `receipts[].status/snapshot/fetched_at/detail`, `cited_checks`, `check_results`, `effective`, `flags`, `summary`, `verified_with` (`live-fetch` or `offline-snapshots`; render.py labels offline runs) | `verify.py` | What a script proved. The agent never writes these; `verify.py` overwrites them. |
 
 ## Receipt status (set by `verify.py`)
@@ -62,7 +72,7 @@ One file carries the whole run: `split.py` creates it, the agent fills verdicts 
 |---|---|
 | `verified` | The quote (weight ≥ 20 after normalisation; see `too_short`) appears in the text `verify.py` itself fetched from `url`. |
 | `not_found` | The page was fetched, the quote is not on it. Treated as a fabricated or retyped receipt. |
-| `fetch_failed` | The page could not be fetched or read (403, timeout, unsupported type, JS-only, PDF without pypdf, scanned PDF or one that needs a password to open, an encoding the verifier refuses). Not evidence either way. `detail` says why. |
+| `fetch_failed` | The page could not be fetched or read (403, timeout, unsupported type, JS-only, PDF without pypdf, scanned PDF or one that needs a password to open, an encoding the verifier refuses, an address the SSRF guard refuses). Not evidence either way. `detail` says why. Also used instead of `not_found` when the quote is missing from a page that looks like a bot check, login wall or paywall; `detail` then starts with `blocked:`. That is: fewer than 400 visible characters *and* a block phrase ("captcha", "verify you are human", "sign in to continue"…); or, at any length, markup saying so (`isAccessibleForFree` false in JSON-LD or microdata, a password field, a redirect that ended on a login or subscribe path), paywall class or id names together with a wall phrase ("subscribe to continue", "already a subscriber", "구독자 전용"…), or two or more wall phrases at one or more per 1000 visible characters. The markup hints are saved in the snapshot metadata as `wall_signals`. A quote found on such a page still verifies. |
 | `too_short` | Quote weight below 20 after normalisation, where Hangul, kana and CJK ideographs (supplementary planes included) count 2 and every other character, punctuation included, 1 (10 Korean syllables, or 20 Latin characters). Cannot prove anything. |
 
 Normalisation for matching: Unicode NFKC, curly quotes → straight, en/em dashes and minus → `-`,
@@ -148,6 +158,20 @@ Also independent of the sources: each `checks` entry is recomputed into `check_r
 (constants 1, 100, 1000, 10⁶, 10⁹ excepted); `stated` must be written in the sentence and is compared at
 its own precision (half a unit in its last place). Any `mismatch` sets `effective` to `contradicted`
 with flag `math_mismatch`. An `invalid` check makes `verify.py` exit 1. `summary.checks` counts the three.
+
+## Part-claims (optional `claims`)
+
+A sentence that carries several facts can list them as `claims`. Each is a phrase copied exactly from
+the sentence `text`, the `id`s of the receipts that bear on it (`[]` for none), and the agent's `verdict`
+for that phrase alone (`supported`, `unsupported`, `contradicted`). `verify.py` refuses a phrase that is
+not in the sentence, an unknown id, a duplicate receipt id or an unknown verdict (exit 2).
+
+`verify.py` applies the effective-verdict table above to each claim over its linked receipts and writes
+`claims[].effective` and `claims[].flags`. The sentence's own `effective` is computed exactly as without
+claims: claims never raise or lower it. A sentence whose `effective` is not `supported` but that has at
+least one `supported` claim is *partly backed*: `summary.partly_backed` counts these, and `render.py`
+shows "Partly backed" with each phrase marked in the text and listed in the card with its receipts.
+Files without `claims` behave as before.
 
 A receipt proves only that the words are on the page. Whether those words back the sentence is the
 agent's judgement, shown next to the quote so a reader can check it in one glance.

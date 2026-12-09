@@ -1,0 +1,30 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # Official Python images instead of setup-python: newer runner images drop old versions (3.9 is
+    # missing on Ubuntu 26.04), and README promises Python 3.9+.
+    container: python:${{ matrix.python }}-slim
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
+        pdf: ["", "pypdf"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Optional PDF dependency
+        if: matrix.pdf != ''
+        run: python -m pip install pypdf
+      # Every test runs offline: fetches go to a loopback fixture server or mocks, never the internet.
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Evals
+        run: python evals/score.py

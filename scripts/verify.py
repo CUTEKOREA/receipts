@@ -11,8 +11,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from arith import numbers_in, run_checks
 from data_receipt import check as check_data
+from render import partly_backed
 from receipts_lib import (
     archive_url,
+    block_reason,
     match_quote_pdf_spacing,
     FetchResult,
     fetch_url,
@@ -25,6 +27,7 @@ from receipts_lib import (
 
 VERDICTS = {"supported", "unsupported", "contradicted", "not_a_claim"}
 STANCES = {"supports", "contradicts"}
+CLAIM_VERDICTS = {"supported", "unsupported", "contradicted"}
 
 
 class InputError(Exception):
@@ -92,6 +95,7 @@ def _validate(document: Any) -> List[Dict[str, Any]]:
                         sentence_id, receipt_index
                     )
                 )
+        _validate_claims(sentence, sentence_id)
         cited = sentence.get("cited", [])
         inline_quotes = sentence.get("inline_quotes", [])
         if not isinstance(cited, list) or not isinstance(inline_quotes, list):
@@ -109,6 +113,30 @@ def _validate(document: Any) -> List[Dict[str, Any]]:
         if not isinstance(checks, list) or not all(isinstance(entry, dict) for entry in checks):
             raise InputError("{}: checks must be a list of objects".format(sentence_id))
     return sentences
+
+
+def _validate_claims(sentence: Dict[str, Any], sentence_id: str) -> None:
+    """Optional part-claims: a phrase of the sentence, the receipt ids behind it, and its verdict."""
+    ids = [receipt.get("id") for receipt in sentence.get("receipts", []) if "id" in receipt]
+    if not all(isinstance(value, str) and value for value in ids) or len(ids) != len(set(ids)):
+        raise InputError("{}: receipt ids must be unique non-empty strings".format(sentence_id))
+    claims = sentence.get("claims")
+    if claims is None:
+        return
+    if not isinstance(claims, list):
+        raise InputError("{}: claims must be a list".format(sentence_id))
+    for index, claim in enumerate(claims, 1):
+        where = "{} claim {}".format(sentence_id, index)
+        if not isinstance(claim, dict):
+            raise InputError("{} must be an object".format(where))
+        phrase = claim.get("text")
+        if not isinstance(phrase, str) or not phrase.strip() or phrase not in str(sentence.get("text") or ""):
+            raise InputError("{}: text must be a phrase copied from the sentence".format(where))
+        if claim.get("verdict") not in CLAIM_VERDICTS:
+            raise InputError("{}: unknown verdict {!r}".format(where, claim.get("verdict")))
+        linked = claim.get("receipts", [])
+        if not isinstance(linked, list) or any(value not in ids for value in linked):
+            raise InputError("{}: receipts must list ids of this sentence's receipts".format(where))
 
 
 def _all_urls(sentences: List[Dict[str, Any]]) -> List[str]:
@@ -135,6 +163,7 @@ def _snapshot_relative(url: str, sources: str, destination: str) -> str:
 
 
 def _effective(sentence: Dict[str, Any]) -> Tuple[str, List[str]]:
+    """Effective verdict and flags of a sentence, or of a claim given its linked receipts."""
     verdict = sentence.get("verdict")
     receipts = sentence.get("receipts", [])
     flags = []
@@ -196,12 +225,16 @@ def verify_document(
                         and match_quote_pdf_spacing(receipt["quote"], result.text)):
                     status = "verified"
                     data_detail = "matched ignoring spaces (PDF text layer)"
+            blocked = block_reason(result) if status == "not_found" else None
+            if blocked:
+                # A login wall or bot check served with HTTP 200 is not the source: no evidence either way.
+                status, data_detail = "fetch_failed", "blocked: " + blocked
             receipt["status"] = status
             receipt["snapshot"] = _snapshot_relative(
                 receipt["url"], sources, destination
             )
             receipt["fetched_at"] = result.fetched_at
-            receipt["detail"] = result.detail if status == "fetch_failed" else data_detail
+            receipt["detail"] = data_detail if blocked or status != "fetch_failed" else result.detail
             if status != "verified":
                 suffix = ""
                 if receipt["detail"]:
@@ -229,15 +262,18 @@ def verify_document(
                     if result.ok
                     else "fetch_failed"
                 )
+                blocked = block_reason(result) if status == "not_found" else None
+                if blocked:
+                    status = "fetch_failed"
                 row = {
                     "url": citation["url"],
                     "quote": quote,
                     "status": status,
                 }
                 if status == "fetch_failed":
-                    row["detail"] = result.detail
+                    row["detail"] = "blocked: " + blocked if blocked else result.detail
                 cited_checks.append(row)
-                quote_checks.append((result.ok, status))
+                quote_checks.append((status != "fetch_failed", status))
             if quote_checks and all(
                 fetched and status == "not_found"
                 for fetched, status in quote_checks
@@ -257,6 +293,14 @@ def verify_document(
             exit_problem = True
         sentence["effective"] = effective
         sentence["flags"] = flags
+        # Part-claims: the same table per phrase, over its linked receipts only. The sentence verdict
+        # above stays as it is; claims only show which parts are backed.
+        by_id = {receipt["id"]: receipt for receipt in receipts if "id" in receipt}
+        for claim in sentence.get("claims") or []:
+            claim["effective"], claim["flags"] = _effective(
+                {"verdict": claim["verdict"],
+                 "receipts": [by_id[value] for value in claim.get("receipts", [])]}
+            )
 
     # Arithmetic: operands may come from any sentence of the text or any verified quote.
     known_numbers = set()
@@ -334,6 +378,7 @@ def verify_document(
         "fetch_failed": sum(
             1 for receipt in all_receipts if receipt["status"] == "fetch_failed"
         ),
+        "partly_backed": sum(1 for sentence in sentences if partly_backed(sentence)),
         "checks": check_counts,
     }
     return document, problem_lines, exit_problem

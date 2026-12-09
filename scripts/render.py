@@ -11,6 +11,10 @@ import urllib.parse
 from collections import OrderedDict
 from typing import Any, Dict, List, Sequence
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from ui_text import UI_TEXT
+
 
 MARKERS = {
     "supported": "✅",
@@ -22,11 +26,17 @@ MARKERS = {
 FLAG_WORDS = {
     "fake_receipt": "the quoted words are not on the cited page",
     "cited_quote_missing": "the text quotes a source that does not contain those words",
-    "unverifiable_receipt": "source could not be fetched",
+    "unverifiable_receipt": "source could not be fetched or read (see the receipt)",
     "unchecked": "not checked",
     "math_mismatch": "the stated figure does not follow from the numbers in the text",
 }
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+_UI: Dict[str, str] = {}  # page wording for the page being rendered; empty means English
+_CHROME = ""  # ' lang="en"' on English page wording when the text is in another language
+
+
+def _(text: str) -> str:
+    return _UI.get(text, text)
 
 
 def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
@@ -34,9 +44,16 @@ def parse_args(argv: Sequence[str] = None) -> argparse.Namespace:
         description="Render a receipts/1 JSON file as self-contained HTML."
     )
     parser.add_argument("receipts", help="receipts/1 JSON file")
-    parser.add_argument("-o", "--output", required=True, help="output HTML path")
+    parser.add_argument("-o", "--output", help="output path (md and json default to stdout)")
     parser.add_argument("--title", help="override report title")
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--format", choices=("html", "md", "json"), default="html",
+        help="html page (default), md summary for a PR comment or chat, json summary for CI",
+    )
+    args = parser.parse_args(argv)
+    if args.format == "html" and not args.output:
+        parser.error("html needs -o OUTPUT")
+    return args
 
 
 def _safe_url(url: Any) -> bool:
@@ -66,17 +83,48 @@ def _plain(value: str) -> str:
     return EMPHASIS_RE.sub(lambda match: next(group for group in match.groups() if group), value)
 
 
-def _sentence_text(value: Any) -> str:
-    """Escape text and collapse Markdown links and emphasis to their visible text."""
-    value = _plain(str(value or ""))
+def _visible(value: Any) -> str:
+    """Text as a reader sees it: Markdown links and emphasis collapsed to their visible text."""
+    return LINK_RE.sub(lambda match: match.group(1), _plain(str(value or "")))
+
+
+def _sentence_text(value: Any, claims: Sequence[Dict[str, Any]] = ()) -> str:
+    """Escaped visible text; each part-claim phrase is wrapped in a span coloured by its verdict."""
+    visible = _visible(value)
+    spans = []
+    for claim in claims:
+        phrase = _visible(claim.get("text"))
+        start = visible.find(phrase) if phrase else -1
+        end = start + len(phrase)
+        if start >= 0 and not any(start < other_end and other_start < end for other_start, other_end, _ in spans):
+            spans.append((start, end, str(claim.get("effective") or "unchecked")))
     parts = []
     cursor = 0
-    for match in LINK_RE.finditer(value):
-        parts.append(html.escape(value[cursor : match.start()]))
-        parts.append(html.escape(match.group(1)))
-        cursor = match.end()
-    parts.append(html.escape(value[cursor:]))
+    for start, end, effective in sorted(spans):
+        parts.append(html.escape(visible[cursor:start]))
+        parts.append('<span class="part v-{}">{}</span>'.format(
+            html.escape(effective, quote=True), html.escape(visible[start:end])))
+        cursor = end
+    parts.append(html.escape(visible[cursor:]))
     return "".join(parts)
+
+
+def _claims(sentence: Dict[str, Any]) -> List[Dict[str, Any]]:
+    claims = sentence.get("claims")
+    return [claim for claim in claims if isinstance(claim, dict)] if isinstance(claims, list) else []
+
+
+def partly_backed(sentence: Dict[str, Any]) -> bool:
+    """A sentence that is not backed as a whole, with at least one part-claim that is."""
+    return sentence.get("effective") != "supported" and any(
+        claim.get("effective") == "supported" for claim in _claims(sentence)
+    )
+
+
+def _parts_line(sentence: Dict[str, Any]) -> str:
+    claims = _claims(sentence)
+    backed = sum(1 for claim in claims if claim.get("effective") == "supported")
+    return _("partly backed: {} of {} parts have a verified receipt").format(backed, len(claims))
 
 
 def _external_link(url: str, label: str) -> str:
@@ -120,12 +168,12 @@ def _counts(sentences: List[Dict[str, Any]]) -> Dict[str, int]:
 
 def _flag_text(sentence: Dict[str, Any]) -> str:
     messages = [
-        FLAG_WORDS[flag]
+        _(FLAG_WORDS[flag])
         for flag in sentence.get("flags", [])
         if flag in FLAG_WORDS
     ]
-    if not messages and sentence.get("effective") in {"unsupported", "unchecked"}:
-        messages.append("no verified receipt")
+    if not messages and sentence.get("effective") in {"unsupported", "unchecked"} and not partly_backed(sentence):
+        messages.append(_("no verified receipt"))
     return "; ".join(messages)
 
 
@@ -137,12 +185,33 @@ def _data_text(receipt: Dict[str, Any]) -> str:
         for step in steps
     )
     actual = receipt.get("actual")
-    return "Data: {} = {}{}".format(
+    return _("Data: {} = {}{}").format(
         path or "?",
         actual if actual is not None else "?",
         "" if actual is not None and receipt.get("status") == "verified"
-        else " (receipt says {})".format(spec.get("value")),
+        else _(" (receipt says {})").format(spec.get("value")),
     )
+
+
+def _claims_html(sentence: Dict[str, Any]) -> str:
+    rows = []
+    for claim in _claims(sentence):
+        effective = str(claim.get("effective") or "unchecked")
+        linked = [str(value) for value in claim.get("receipts", []) if isinstance(value, str)]
+        rows.append(
+            '<li class="claim v-{}">{} <span class="verdict-label">{}</span> — <q>{}</q>{}{}</li>'.format(
+                html.escape(effective, quote=True),
+                MARKERS.get(effective, "⚠️"),
+                html.escape(_(VERDICT_WORDS.get(effective, effective))),
+                html.escape(_visible(claim.get("text"))),
+                _(" · receipts {}").format(html.escape(", ".join(linked))) if linked else _(" · no receipt"),
+                " · {}".format(html.escape(_plain(str(claim["note"])))) if claim.get("note") else "",
+            )
+        )
+    if not rows:
+        return ""
+    return '<p class="cited-label">{}</p><ul class="claims">{}</ul>'.format(
+        _("Parts of this sentence:"), "".join(rows))
 
 
 def _receipt_html(receipt: Dict[str, Any]) -> str:
@@ -151,24 +220,29 @@ def _receipt_html(receipt: Dict[str, Any]) -> str:
     status = receipt.get("status")
     fetched = str(receipt.get("fetched_at") or "")[:10]
     if status == "verified":
-        stamp = "found on page · fetched {}".format(fetched or "unknown date")
+        stamp = _("found on page · fetched {}").format(fetched or _("unknown date"))
     elif status == "not_found":
-        stamp = "value differs or path not found" if "data" in receipt else "NOT on page"
+        stamp = _("value differs or path not found") if "data" in receipt else _("NOT on page")
     else:
         detail = receipt.get("detail") or (
-            "quote is too short" if status == "too_short" else "unknown error"
+            _("quote is too short") if status == "too_short" else _("unknown error")
         )
-        stamp = "could not fetch: {}".format(detail)
+        stamp = _("could not fetch: {}").format(detail)
+        if str(detail).startswith("blocked: "):
+            stamp = _("not the source page ({}); no evidence either way").format(str(detail)[9:])
     jump = ""
     if status == "verified" and "data" not in receipt:
         target = text_fragment_url(url, str(receipt.get("quote") or ""))
         if target:
-            jump = " · " + _external_link(target, "show on page")
+            jump = " · " + _external_link(target, _("show on page"))
     copy = str(receipt.get("archive_url") or "")
     if copy.startswith("https://web.archive.org/web/"):
-        jump += " · " + _external_link(copy, "archived copy")
+        jump += " · " + _external_link(copy, _("archived copy"))
+    receipt_id = receipt.get("id")
+    label = '<span class="rid">{}</span> '.format(html.escape(str(receipt_id))) if isinstance(receipt_id, str) else ""
     return (
         '<div class="receipt">'
+        + label +
         "<blockquote>{}</blockquote>"
         '<div class="source">{} · <span class="stamp status-{}">{}</span>{}</div>'
         "</div>"
@@ -185,16 +259,19 @@ def _cited_failure_html(check: Dict[str, Any]) -> str:
     url = str(check.get("url") or "")
     status = str(check.get("status") or "unknown")
     if status == "not_found":
-        stamp = '<span class="stamp status-not_found">NOT on the cited page</span>'
+        stamp = '<span class="stamp status-not_found">{}</span>'.format(_("NOT on the cited page"))
     elif status == "too_short":
-        stamp = '<span class="stamp">too short to check</span>'
+        stamp = '<span class="stamp">{}</span>'.format(_("too short to check"))
     else:
-        stamp = '<span class="stamp">could not fetch: {}</span>'.format(
-            html.escape(str(check.get("detail") or status)))
+        detail = str(check.get("detail") or status)
+        stamp = '<span class="stamp">{}: {}</span>'.format(
+            _("not the source page") if detail.startswith("blocked: ") else _("could not fetch"),
+            html.escape(detail[9:] if detail.startswith("blocked: ") else detail))
     return (
-        '<div class="cited-failure"><p class="cited-label">The text says this source says:</p>'
+        '<div class="cited-failure"><p class="cited-label">{}</p>'
         "<blockquote>{}</blockquote><p>{} · {}</p></div>"
     ).format(
+        _("The text says this source says:"),
         html.escape(str(check.get("quote") or "")),
         _external_link(url, _source(url)),
         stamp,
@@ -204,6 +281,13 @@ def _cited_failure_html(check: Dict[str, Any]) -> str:
 MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((?:[^)]+)\)")
 
 
+LABELS = {
+    "supported": "backed",
+    "unsupported": "no receipt",
+    "contradicted": "contradicted",
+    "unchecked": "not checked",
+    "not_a_claim": "not a claim",
+}
 VERDICT_WORDS = {
     "supported": "Backed by a verified receipt",
     "contradicted": "Contradicted by a verified receipt",
@@ -225,10 +309,12 @@ def _card_html(sentence: Dict[str, Any]) -> str:
         '<details id="r-{}" class="receipt-card v-{}">'.format(
             sentence_id, html.escape(effective, quote=True)
         ),
-        '<summary>{} <span class="sid">{}</span> {}</summary>'.format(
-            marker, sentence_id, html.escape(_snippet(str(sentence.get("text") or "")))
+        '<summary>{} <span class="sid">{}</span> <span class="vlabel"{}>{}</span> {}</summary>'.format(
+            marker, sentence_id, _CHROME, html.escape(_(_label(sentence))), html.escape(_snippet(str(sentence.get("text") or "")))
         ),
-        '<p class="verdict-word">{}</p>'.format(html.escape(VERDICT_WORDS.get(effective, effective))),
+        '<p class="verdict-word">{}</p>'.format(html.escape(
+            _("Partly backed: some parts have a verified receipt, the whole sentence does not")
+            if partly_backed(sentence) else _(VERDICT_WORDS.get(effective, effective)))),
     ]
     note = sentence.get("note")
     if note:
@@ -236,8 +322,8 @@ def _card_html(sentence: Dict[str, Any]) -> str:
     correction = sentence.get("correction")
     if correction:
         chunks.append(
-            '<p class="correction"><strong>Correction:</strong> {}</p>'.format(
-                html.escape(_plain(str(correction)))
+            '<p class="correction"><strong>{}</strong> {}</p>'.format(
+                _("Correction:"), html.escape(_plain(str(correction)))
             )
         )
     flags = _flag_text(sentence)
@@ -255,49 +341,195 @@ def _card_html(sentence: Dict[str, Any]) -> str:
     for result in sentence.get("check_results", []):
         status = str(result.get("status") or "")
         if status == "invalid":
-            outcome = "could not check: {}".format(result.get("detail") or "invalid")
+            outcome = _("could not check: {}").format(result.get("detail") or _("invalid"))
         else:
-            outcome = "text says {} · {}".format(result.get("stated"), status)
+            outcome = _("text says {} · {}").format(result.get("stated"), _(status))
         chunks.append(
-            '<div class="receipt"><p class="cited-label">Arithmetic:</p>'
+            '<div class="receipt"><p class="cited-label">{}</p>'
             '<p><code>{} = {}</code></p><p class="stamp status-{}">{}</p></div>'.format(
+                _("Arithmetic:"),
                 html.escape(str(result.get("expr") or "")),
                 html.escape(str(result.get("computed") if result.get("computed") is not None else "?")),
                 "not_found" if status == "mismatch" else ("verified" if status == "consistent" else "unknown"),
                 html.escape(outcome),
             )
         )
+    chunks.append(_claims_html(sentence))
     receipts = sentence.get("receipts", [])
     if receipts:
-        chunks.append('<p class="cited-label">Receipts:</p>')
+        chunks.append('<p class="cited-label">{}</p>'.format(_("Receipts:")))
     for receipt in receipts:
         chunks.append(_receipt_html(receipt))
     chunks.append("</details>")
     return "".join(chunks)
 
 
-def render_document(document: Dict[str, Any], title_override: str = None) -> str:
+LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$")
+HANGUL_RE = re.compile("[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]")
+KANA_RE = re.compile("[\u3040-\u30ff]")
+HAN_RE = re.compile("[\u3400-\u4dbf\u4e00-\u9fff]")
+
+
+def page_language(document: Dict[str, Any]) -> str:
+    """BCP 47 tag for <html lang>: the document's `language` field, else a guess from the sentences.
+
+    shortcut: the guess only tells Korean, Japanese and Chinese from everything else (read as English)
+    by script share; give `language` for any other language.
+    """
+    given = document.get("language")
+    if isinstance(given, str) and LANGUAGE_RE.match(given.strip()):
+        return given.strip()
+    text = " ".join(_visible(sentence.get("text")) for sentence in document.get("sentences") or []
+                    if isinstance(sentence, dict))
+    hangul, kana, han = (len(pattern.findall(text)) for pattern in (HANGUL_RE, KANA_RE, HAN_RE))
+    # A CJK character carries about two Latin letters (as in quote_weight), so it counts twice.
+    weight = (sum(1 for character in text if character.isalpha()) + hangul + kana + han) or 1
+    if 2 * hangul / weight >= 0.3:
+        return "ko"
+    if 2 * kana / weight >= 0.1:
+        return "ja"
+    if 2 * han / weight >= 0.3:
+        return "zh"
+    return "en"
+
+
+def _attention(sentences: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Sentences a reader must look at: contradicted first, then no receipt, then unchecked."""
+    return [
+        sentence
+        for effective in ("contradicted", "unsupported", "unchecked")
+        for sentence in sentences
+        if sentence.get("effective", "unchecked") == effective
+    ]
+
+
+def _reasons(sentence: Dict[str, Any]) -> List[str]:
+    effective = sentence.get("effective", "unchecked")
+    return [
+        part
+        for part in (
+            _parts_line(sentence) if partly_backed(sentence) else "",
+            _flag_text(sentence),
+            _("Correction: {}").format(sentence["correction"])
+            if effective == "contradicted" and sentence.get("correction")
+            else "",
+        )
+        if part
+    ]
+
+
+def _label(sentence: Dict[str, Any]) -> str:
+    effective = str(sentence.get("effective") or "unchecked")
+    return "partly backed" if partly_backed(sentence) else LABELS.get(effective, effective)
+
+
+def _checked(document: Dict[str, Any]) -> List[Dict[str, Any]]:
     if not isinstance(document, dict) or document.get("schema") != "receipts/1":
         raise ValueError("wrong schema: expected receipts/1")
     sentences = document.get("sentences")
     if not isinstance(sentences, list):
         raise ValueError("sentences must be a list")
+    return sentences
+
+
+def summary_json(document: Dict[str, Any], title_override: str = None) -> Dict[str, Any]:
+    """Machine summary for CI: counts, one row per sentence, and the sentences that need attention."""
+    sentences = _checked(document)
+    counts = _counts(sentences)
+    counts["partly_backed"] = sum(1 for sentence in sentences if partly_backed(sentence))
+    return {
+        "schema": "receipts-summary/1",
+        "title": title_override or document.get("input", {}).get("title") or "Receipts",
+        "checked_at": document.get("checked_at"),
+        "verified_with": document.get("verified_with"),
+        "counts": counts,
+        "receipts": {key: (document.get("summary") or {}).get(key)
+                     for key in ("receipts", "verified", "not_found", "fetch_failed")},
+        "sentences": [
+            {"id": sentence.get("id"), "effective": sentence.get("effective", "unchecked"),
+             "label": _label(sentence), "flags": sentence.get("flags", [])}
+            for sentence in sentences
+        ],
+        "problems": [
+            {"id": sentence.get("id"), "effective": sentence.get("effective", "unchecked"),
+             "label": _label(sentence), "text": _visible(sentence.get("text")),
+             "reasons": [_plain(part) for part in _reasons(sentence)]}
+            for sentence in _attention(sentences)
+        ],
+    }
+
+
+def _md_cell(text: str) -> str:
+    return " ".join(text.split()).replace("\\", "\\\\").replace("|", "\\|")
+
+
+def summary_markdown(document: Dict[str, Any], title_override: str = None) -> str:
+    """Short Markdown for a PR comment or a chat message: totals, every sentence, then the problems."""
+    data = summary_json(document, title_override)
+    counts = data["counts"]
+    lines = [
+        "### {}".format(_md_cell(str(data["title"]))),
+        "",
+        "{claims} claims · ✅ {supported} backed · ⚠️ {no_receipt} no receipt · ❌ {contradicted} contradicted".format(
+            no_receipt=counts["unsupported"] + counts["unchecked"], **counts)
+        + (" · {} partly backed".format(counts["partly_backed"]) if counts["partly_backed"] else "")
+        + " · checked {}".format(data["checked_at"] or "not checked")
+        + (" (offline snapshots)" if data["verified_with"] == "offline-snapshots" else ""),
+        "",
+        "| | id | verdict | sentence |",
+        "|---|---|---|---|",
+    ]
+    sentences = _checked(document)
+    for sentence, row in zip(sentences, data["sentences"]):
+        lines.append("| {} | {} | {} | {} |".format(
+            MARKERS.get(row["effective"], "⚠️") or "·", _md_cell(str(row["id"])), row["label"],
+            _md_cell(_snippet(str(sentence.get("text") or ""), 100))))
+    if data["problems"]:
+        lines += ["", "**Needs attention**", ""]
+        for problem in data["problems"]:
+            lines.append("- {} **{}** {} — {}{}".format(
+                MARKERS.get(problem["effective"], "⚠️"), _md_cell(str(problem["id"])), problem["label"],
+                _md_cell(_snippet(problem["text"], 160)),
+                "".join(" — " + _md_cell(reason) for reason in problem["reasons"])))
+    return "\n".join(lines)
+
+
+TRADITIONAL_ZH = ("zh-hant", "zh-tw", "zh-hk", "zh-mo")
+
+
+def ui_language(language: str) -> str:
+    """Language of the page wording: ko, ja, zh (Simplified) when the text is in one, else en."""
+    lowered = language.lower()
+    primary = lowered.split("-", 1)[0]
+    if primary not in UI_TEXT or lowered.startswith(TRADITIONAL_ZH):
+        return "en"  # shortcut: no Traditional Chinese wording yet; add a zh-Hant table to ui_text.py
+    return primary
+
+
+def render_document(document: Dict[str, Any], title_override: str = None) -> str:
+    global _UI, _CHROME
+    sentences = _checked(document)
+    language = page_language(document)
+    ui = ui_language(language)
+    _UI = UI_TEXT.get(ui, {})
+    _CHROME = "" if ui == language.lower().split("-", 1)[0] else ' lang="en"'
+    try:
+        return _render_page(document, sentences, language, title_override)
+    finally:
+        _UI, _CHROME = {}, ""
+
+
+def _render_page(document: Dict[str, Any], sentences: List[Dict[str, Any]], language: str,
+                 title_override: str = None) -> str:
     title = title_override or document.get("input", {}).get("title") or "Receipts"
-    checked_at = document.get("checked_at") or "not checked"
+    checked_at = document.get("checked_at") or _("not checked")
     counts = _counts(sentences)
     counts["no_receipt"] = counts["unsupported"] + counts["unchecked"]
-    verdict_line = (
-        "{claims} claims · {supported} backed · {no_receipt} no receipt · "
-        "{contradicted} contradicted"
+    verdict_line = _(
+        "{claims} claims · {supported} backed · {no_receipt} no receipt · {contradicted} contradicted"
     ).format(**counts)
 
-    attention = [
-        sentence
-        for effective in ("contradicted", "unsupported", "unchecked")
-        for sentence in sentences
-        if sentence.get("effective", "unchecked") == effective
-        and sentence.get("effective", "unchecked") != "not_a_claim"
-    ]
+    attention = _attention(sentences)
     paragraphs: "OrderedDict[Any, List[Dict[str, Any]]]" = OrderedDict()
     for sentence in sentences:
         paragraphs.setdefault(sentence.get("para", 0), []).append(sentence)
@@ -348,8 +580,22 @@ a { color: inherit; }
 .sentence.v-supported { background: var(--green-bg); }
 .sentence.v-unsupported, .sentence.v-unchecked { background: var(--amber-bg); text-decoration: underline wavy; text-decoration-color: var(--amber); text-underline-offset: .2em; }
 .sentence.v-contradicted { background: var(--red-bg); text-decoration: underline wavy; text-decoration-color: var(--red); text-underline-offset: .2em; }
+.part.v-supported { background: var(--green-bg); box-shadow: inset 0 -2px 0 var(--green); }
+.part.v-contradicted { box-shadow: inset 0 -2px 0 var(--red); }
+.claims q { font-weight: 600; }
+.claims q::before, .claims q::after { content: none; }
+.claims { margin: 0; padding-left: 1.25rem; }
+.claims li + li { margin-top: .35rem; }
+.claim.v-supported .verdict-label { color: var(--green); }
+.claim.v-contradicted .verdict-label { color: var(--red); }
+.claim.v-unsupported .verdict-label, .claim.v-unchecked .verdict-label { color: var(--amber); }
+.rid { color: var(--muted); font-size: .9em; font-variant-numeric: tabular-nums; }
 .sentence:hover, .sentence:focus-visible { outline: 2px solid var(--line); }
 main, header, footer, blockquote, .attention, summary { overflow-wrap: anywhere; }
+.vlabel { font-size: .85em; font-weight: 600; margin-right: .3em; }
+.receipt-card.v-supported > summary .vlabel { color: var(--green); }
+.receipt-card.v-contradicted > summary .vlabel { color: var(--red); }
+.receipt-card.v-unsupported > summary .vlabel, .receipt-card.v-unchecked > summary .vlabel { color: var(--amber); }
 .sid { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; margin-right: .2em; }
 .verdict-word { margin: .5rem 0 0; font-weight: 600; }
 .receipt-card.v-supported .verdict-word { color: var(--green); }
@@ -380,17 +626,18 @@ footer p { margin: .25rem 0; }
 
     output = [
         "<!doctype html>",
-        '<html lang="en"><head><meta charset="utf-8">',
+        '<html lang="{}"><head><meta charset="utf-8">'.format(html.escape(language, quote=True)),
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         "<title>{}</title><style>{}</style></head><body>".format(
             html.escape(str(title)), css
         ),
         "<header><h1>{}</h1>".format(html.escape(str(title))),
-        '<p class="checked">Checked {}</p>'.format(html.escape(str(checked_at))),
-        '<p class="summary">{}</p>'.format(html.escape(verdict_line)),
+        '<p class="checked"{}>{}</p>'.format(_CHROME, html.escape(_("Checked {}").format(checked_at))),
+        '<p class="summary"{}>{}</p>'.format(_CHROME, html.escape(verdict_line)),
         (
-            '<p class="attention">Offline check: quotes were matched against saved snapshots, '
-            "not re-fetched pages. Re-run verify.py without --offline before trusting ✅.</p>"
+            '<p class="attention"{}>{}</p>'.format(_CHROME, html.escape(_(
+                "Offline check: quotes were matched against saved snapshots, not re-fetched pages. "
+                "Re-run verify.py without --offline before trusting ✅.")))
             if document.get("verified_with") == "offline-snapshots"
             else ""
         ),
@@ -409,30 +656,23 @@ footer p { margin: .25rem 0; }
     output.extend(
         [
             "</div>",
-            '<div class="legend"><span>✅ backed by a verified receipt</span>'
-            "<span>⚠️ no verified receipt</span>"
-            "<span>❌ contradicted by a verified receipt</span></div>",
+            '<div class="legend"{}><span>{}</span><span>{}</span><span>{}</span></div>'.format(
+                _CHROME, _("✅ backed by a verified receipt"), _("⚠️ no verified receipt"),
+                _("❌ contradicted by a verified receipt")),
         ]
     )
     if attention:
-        output.append('<section class="attention"><h2>Needs attention</h2><ol>')
+        output.append('<section class="attention"><h2{}>{}</h2><ol>'.format(_CHROME, _("Needs attention")))
         for sentence in attention:
             sentence_id = html.escape(str(sentence.get("id") or ""), quote=True)
             effective = sentence.get("effective", "unchecked")
-            reasons = [
-                part
-                for part in (
-                    _flag_text(sentence),
-                    "Correction: {}".format(sentence["correction"])
-                    if effective == "contradicted" and sentence.get("correction")
-                    else "",
-                )
-                if part
-            ]
+            reasons = _reasons(sentence)
             output.append(
-                '<li><a href="#r-{}">{} {}</a>{}</li>'.format(
+                '<li><a href="#r-{}">{} <span class="vlabel"{}>{}</span> {}</a>{}</li>'.format(
                     sentence_id,
                     MARKERS.get(effective, "⚠️"),
+                    _CHROME,
+                    html.escape(_(_label(sentence))),
                     _sentence_text(sentence.get("text")),
                     "".join(" — " + html.escape(_plain(part)) for part in reasons),
                 )
@@ -447,13 +687,16 @@ footer p { margin: .25rem 0; }
             marker = MARKERS.get(effective, "⚠️")
             if index:
                 output.append(" ")
+            label = html.escape(_(_label(sentence)), quote=True)
             output.append(
                 '<a id="s-{}" href="#r-{}" class="sentence v-{}">{}'
-                '<span class="marker">{}</span></a>'.format(
+                '<span class="marker" role="img" aria-label="{}" title="{}">{}</span></a>'.format(
                     sentence_id,
                     sentence_id,
                     html.escape(effective, quote=True),
-                    _sentence_text(sentence.get("text")),
+                    _sentence_text(sentence.get("text"), _claims(sentence)),
+                    label,
+                    label,
                     marker,
                 )
             )
@@ -468,9 +711,9 @@ footer p { margin: .25rem 0; }
     output.extend(
         [
             "</article></main>",
-            "<footer><p>Made with receipts</p>"
-            "<p>A receipt proves the quoted words were on the page when it was fetched; "
-            "whether they back the sentence is the checker's judgement.</p></footer>",
+            "<footer{}><p>{}</p><p>{}</p></footer>".format(_CHROME, _("Made with receipts"), html.escape(_(
+                "A receipt proves the quoted words were on the page when it was fetched; "
+                "whether they back the sentence is the checker's judgement."))),
             """<script>
 document.addEventListener("click", function (event) {
   var link = event.target.closest("a.sentence");
@@ -497,7 +740,15 @@ def main(argv: Sequence[str] = None) -> int:
     try:
         with open(args.receipts, "r", encoding="utf-8") as handle:
             document = json.load(handle)
-        rendered = render_document(document, args.title)
+        if args.format == "json":
+            rendered = json.dumps(summary_json(document, args.title), ensure_ascii=False, indent=2)
+        elif args.format == "md":
+            rendered = summary_markdown(document, args.title)
+        else:
+            rendered = render_document(document, args.title)
+        if not args.output:
+            sys.stdout.write(rendered + "\n")
+            return 0
         directory = os.path.dirname(os.path.abspath(args.output))
         os.makedirs(directory, exist_ok=True)
         with open(args.output, "w", encoding="utf-8", newline="\n") as handle:

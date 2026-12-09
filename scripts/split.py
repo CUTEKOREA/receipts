@@ -356,7 +356,8 @@ def split_document(text: str, path: str) -> Dict[str, object]:
 
 
 CARRIED_FIELDS = ("verdict", "note", "correction", "checks")
-RECEIPT_FIELDS = ("url", "quote", "data", "stance")
+RECEIPT_FIELDS = ("id", "url", "quote", "data", "stance")
+CLAIM_FIELDS = ("text", "receipts", "verdict", "note")
 
 
 def carry_over(document: Dict[str, object], previous: Dict[str, object]) -> int:
@@ -382,6 +383,11 @@ def carry_over(document: Dict[str, object], previous: Dict[str, object]) -> int:
             {key: receipt[key] for key in RECEIPT_FIELDS if key in receipt}
             for receipt in old.get("receipts", []) if isinstance(receipt, dict)
         ]
+        if isinstance(old.get("claims"), list):
+            sentence["claims"] = [
+                {key: claim[key] for key in CLAIM_FIELDS if key in claim}
+                for claim in old["claims"] if isinstance(claim, dict)
+            ]
         sentence["carried_from"] = old.get("id")
         carried += 1
     return carried

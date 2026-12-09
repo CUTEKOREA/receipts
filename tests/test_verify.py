@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock as mock
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -182,6 +183,102 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(checked["cited_checks"][0]["status"], "verified")
         self.assertNotIn("cited_quote_missing", checked["flags"])
         self.assertFalse(exit_problem)
+
+    def _verify_against(self, page_text, document):
+        page = FetchResult(GOOD_URL, GOOD_URL, "ok", "text/html", "2026-12-07T00:00:00Z", page_text, None)
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch("verify.fetch_url", return_value=page):
+            return verify_document(document, os.path.join(temporary, "sources"),
+                                   os.path.join(temporary, "receipts.json"))
+
+    def test_block_page_is_unverifiable_not_fake(self):
+        # A real quote behind a login wall served with HTTP 200 must not read as a fabricated receipt.
+        document = {"schema": "receipts/1", "sentences": [
+            sentence("s1", "supported", [receipt()]),
+            sentence("s2", "unsupported", cited=[{"url": GOOD_URL}],
+                     inline_quotes=["words the cited page is said to contain somewhere"]),
+        ]}
+        verified, problems, exit_problem = self._verify_against(
+            "Just a moment... Checking your browser before accessing example.test.", document)
+        first, second = verified["sentences"]
+        self.assertEqual(first["receipts"][0]["status"], "fetch_failed")
+        self.assertIn("blocked", first["receipts"][0]["detail"])
+        self.assertIn("checking your browser", first["receipts"][0]["detail"])
+        self.assertEqual(first["flags"], ["unverifiable_receipt"])
+        self.assertEqual(second["cited_checks"][0]["status"], "fetch_failed")
+        self.assertNotIn("cited_quote_missing", second["flags"])
+        self.assertTrue(exit_problem)
+        self.assertTrue(any("blocked" in line for line in problems))
+
+    def test_long_paywall_teaser_is_unverifiable(self):
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        teaser = "The council approved the budget after a long debate. " * 25
+        verified, _, _ = self._verify_against(
+            teaser + "Subscribe to continue reading. Already a subscriber? Log in.", document)
+        checked = verified["sentences"][0]
+        self.assertEqual(checked["receipts"][0]["status"], "fetch_failed")
+        self.assertIn("paywall phrases", checked["receipts"][0]["detail"])
+        self.assertEqual(checked["flags"], ["unverifiable_receipt"])
+
+    def test_long_real_article_still_catches_fake_quote(self):
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        article = "The council approved the budget after a long debate over transit funding. " * 70
+        verified, _, _ = self._verify_against(article + "Already a subscriber? Subscribe to our newsletter.", document)
+        self.assertEqual(verified["sentences"][0]["flags"], ["fake_receipt"])
+
+    def test_short_real_page_still_catches_fake_quote(self):
+        # Same length, no block marker: the page is read as the source, so a missing quote stays fake.
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        verified, _, _ = self._verify_against("Notice. The office is closed on Monday for repairs.", document)
+        self.assertEqual(verified["sentences"][0]["receipts"][0]["status"], "not_found")
+        self.assertEqual(verified["sentences"][0]["flags"], ["fake_receipt"])
+
+    def test_quote_found_on_short_block_like_page_still_verifies(self):
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        verified, _, _ = self._verify_against("Access denied for some. " + GOOD_QUOTE, document)
+        self.assertEqual(verified["sentences"][0]["receipts"][0]["status"], "verified")
+
+    def test_part_claims_judged_per_phrase_sentence_rule_unchanged(self):
+        text = "Opened in 2004 and ran from Yongsan to Mokpo."
+        document = {"schema": "receipts/1", "sentences": [sentence(
+            "s1", "unsupported",
+            [receipt(id="r1"), receipt(id="r2", quote="A quote that is not on that page at all, made up.")],
+            text=text,
+            claims=[
+                {"text": "Opened in 2004", "receipts": ["r1"], "verdict": "supported"},
+                {"text": "from Yongsan", "receipts": ["r2"], "verdict": "supported"},
+                {"text": "to Mokpo", "receipts": [], "verdict": "unsupported"},
+            ],
+        )]}
+        verified, _, _ = self._verify_against("Header. {} Footer.".format(GOOD_QUOTE), document)
+        checked = verified["sentences"][0]
+        self.assertEqual(checked["effective"], "unsupported")
+        self.assertEqual([claim["effective"] for claim in checked["claims"]],
+                         ["supported", "unsupported", "unsupported"])
+        self.assertEqual(checked["claims"][1]["flags"], ["fake_receipt"])
+        self.assertEqual(verified["summary"]["partly_backed"], 1)
+
+    def test_sentences_without_claims_unchanged(self):
+        document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt()])]}
+        verified, _, _ = self._verify_against("Header. {} Footer.".format(GOOD_QUOTE), document)
+        self.assertNotIn("claims", verified["sentences"][0])
+        self.assertEqual(verified["summary"]["partly_backed"], 0)
+
+    def test_bad_claims_are_bad_input(self):
+        bad = [
+            {"claims": [{"text": "not in the sentence", "receipts": [], "verdict": "supported"}]},
+            {"claims": [{"text": "s1", "receipts": ["r9"], "verdict": "supported"}]},
+            {"claims": [{"text": "s1", "receipts": [], "verdict": "maybe"}]},
+            {"claims": "s1"},
+        ]
+        for extra in bad:
+            document = {"schema": "receipts/1", "sentences": [sentence("s1", "supported", [receipt(id="r1")], **extra)]}
+            with self.subTest(extra=extra), self.assertRaises(InputError):
+                self._verify_against("x", document)
+        duplicate = {"schema": "receipts/1", "sentences": [sentence(
+            "s1", "supported", [receipt(id="r1"), receipt(id="r1")])]}
+        with self.assertRaises(InputError):
+            self._verify_against("x", duplicate)
 
     def test_offline_missing_snapshot_is_fetch_failed_and_exits_one(self):
         document = {
