@@ -51,7 +51,7 @@ fact-check draft.md with receipts
 
 Open `receipts-out/receipts.html`. Each sentence gets a verdict; its source quote is one click away, and "show on page" opens the source scrolled to the quote. The skill flags the text without rewriting it.
 
-For a pull-request comment or a chat message, `render.py receipts.json --format md` prints a short Markdown summary (one row per sentence, then the sentences that need attention); `--format json` prints the same as JSON for CI. `verify.py` exit codes are unchanged, and `.github/workflows/test.yml` runs the tests and evals on every push and pull request, in `python:3.9-slim` and `python:3.13-slim` containers, with and without pypdf.
+For a pull-request comment or a chat message, `render.py receipts.json --format md` prints a short Markdown summary (one row per sentence, then the sentences that need attention); `--format json` prints the same as JSON for CI. `verify.py` exits 0 only when no receipt failed and no sentence is left ⚠️ ([rules](docs/schema.md#effective-verdict-set-by-verifypy-shown-by-renderpy)). `.github/workflows/test.yml` runs the tests and evals on every push and pull request, in `python:3.9-slim` and `python:3.13-slim` containers, with and without pypdf.
 
 ## How a receipt works
 
@@ -62,7 +62,7 @@ For a pull-request comment or a chat message, `render.py receipts.json --format 
 
 **The agent picks the quote. A script decides whether it exists.**
 
-A fabricated quote cannot count as a verified receipt. If no receipt verifies and a quote is missing from its fetched page, the verdict becomes ⚠️ with `fake_receipt`—a fake receipt.
+A fabricated quote cannot count as a verified receipt. If any quote given for a sentence is missing from its fetched page, the sentence is flagged `fake_receipt`—a fake receipt—and cannot stay ✅, even when another receipt verifies.
 
 The script also checks quotations already in the input. A quotation absent from every successfully fetched cited page gets `cited_quote_missing` and cannot receive ✅.
 

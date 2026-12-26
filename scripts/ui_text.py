@@ -1,9 +1,12 @@
 """Page wording for render.py in Korean, Japanese and Chinese (Simplified). English is the key itself."""
 
 _KEYS = (
+    "conflicting receipts",
+    "Conflicting receipts",
     "the quoted words are not on the cited page",
     "the text quotes a source that does not contain those words",
     "source could not be fetched or read (see the receipt)",
+    "a verified receipt contradicts this sentence",
     "not checked",
     "the stated figure does not follow from the numbers in the text",
     "no verified receipt",
@@ -61,9 +64,12 @@ _KEYS = (
 )
 
 _KO = (
+    "영수증끼리 엇갈림",
+    "영수증끼리 엇갈림",
     "인용한 문구가 인용된 페이지에 없음",
     "본문이 인용한 출처에 그 문구가 없음",
     "출처를 받아오거나 읽지 못함(영수증 참고)",
+    "검증된 영수증이 이 문장을 반박함",
     "확인 안 함",
     "적힌 수치가 본문의 숫자로 계산되지 않음",
     "검증된 영수증 없음",
@@ -121,9 +127,12 @@ _KO = (
 )
 
 _JA = (
+    "レシートが食い違う",
+    "レシートが食い違う",
     "引用した文言が引用先のページにない",
     "本文が引用した出典にその文言がない",
     "出典を取得または読み取りできなかった(レシート参照)",
+    "検証済みレシートがこの文と矛盾する",
     "未確認",
     "記載の数値が本文の数字から計算できない",
     "検証済みレシートなし",
@@ -181,9 +190,12 @@ _JA = (
 )
 
 _ZH = (
+    "凭据相互矛盾",
+    "凭据相互矛盾",
     "引用的文字不在所引页面上",
     "正文引用的来源中没有这些文字",
     "无法获取或读取来源(见凭据)",
+    "已验证的凭据与本句相矛盾",
     "未检查",
     "所述数字无法由正文中的数字算出",
     "没有已验证的凭据",

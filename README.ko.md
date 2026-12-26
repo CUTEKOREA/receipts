@@ -51,7 +51,7 @@ fact-check draft.md with receipts
 
 결과는 `receipts-out/receipts.html`에서 확인합니다. 문장마다 판정이 붙고, 클릭하면 출처의 인용문을 볼 수 있고, 「show on page」를 누르면 원문이 그 인용 위치로 열립니다. 원문은 고치지 않고 확인할 부분을 표시합니다.
 
-PR 코멘트나 메신저에 붙일 때는 `render.py receipts.json --format md`로 짧은 Markdown 요약(문장별 판정 한 줄, 이어서 확인할 문장 목록)을 출력합니다. `--format json`은 같은 내용을 CI용 JSON으로 냅니다. `verify.py` 종료 코드는 그대로이며, `.github/workflows/test.yml`이 push와 PR마다 `python:3.9-slim`·`python:3.13-slim` 컨테이너에서 pypdf 있음·없음으로 시험과 평가를 돌립니다.
+PR 코멘트나 메신저에 붙일 때는 `render.py receipts.json --format md`로 짧은 Markdown 요약(문장별 판정 한 줄, 이어서 확인할 문장 목록)을 출력합니다. `--format json`은 같은 내용을 CI용 JSON으로 냅니다. `verify.py`는 실패한 영수증도 ⚠️로 남은 문장도 없을 때만 0으로 끝납니다([규칙](docs/schema.md#effective-verdict-set-by-verifypy-shown-by-renderpy)). `.github/workflows/test.yml`이 push와 PR마다 `python:3.9-slim`·`python:3.13-slim` 컨테이너에서 pypdf 있음·없음으로 시험과 평가를 돌립니다.
 
 ## 근거를 확인하는 과정
 
@@ -62,7 +62,7 @@ PR 코멘트나 메신저에 붙일 때는 `render.py receipts.json --format md`
 
 **인용문은 에이전트가 고릅니다. 실제로 있는 문구인지는 스크립트가 판단합니다.**
 
-가짜 인용은 검증된 근거로 인정되지 않습니다. 검증을 통과한 근거가 없고 받은 페이지에 인용문도 없다면, 판정은 ⚠️가 되고 `fake_receipt`가 붙습니다.
+가짜 인용은 검증된 근거로 인정되지 않습니다. 한 문장에 단 인용 가운데 하나라도 받은 페이지에 없으면 그 문장에 `fake_receipt`가 붙고, 다른 근거가 검증됐더라도 ✅로 남지 못합니다.
 
 입력에 이미 들어 있는 인용도 검사합니다. 인용된 페이지를 모두 받았는데 어느 페이지에도 해당 문구가 없으면 `cited_quote_missing`이 붙고 ✅를 받을 수 없습니다.
 

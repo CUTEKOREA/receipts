@@ -33,12 +33,12 @@ Read first: `docs/schema.md` (the data contract — the single source of truth) 
 - Compute `effective` and `flags` exactly per the table in `docs/schema.md`; compute `summary`.
 - Ignore and overwrite any agent-written `status/effective/flags/summary`.
 - Prints one line per problem (`s7 receipt 1: not_found — https://…`) and a final summary line.
-- Exit 0 if no receipt is `not_found` and no `cited_quote_missing`; exit 1 otherwise; 2 on bad input (bad JSON, wrong `schema`, unknown verdict/stance value — name the sentence id).
+- Exit 0 only when nothing is left open (the list is under the effective-verdict table in `docs/schema.md`); exit 1 otherwise; 2 on bad input (bad JSON, wrong `schema`, unknown verdict/stance value — name the sentence id).
 
 ## 4. `scripts/render.py RECEIPTS -o OUT.html [--title T]`
 One self-contained HTML file (no external fonts, scripts, images, or CDNs). Must look good at 375 px and 1280 px, light and dark (`prefers-color-scheme`).
 - Header: title (input title), date checked, a one-line verdict summary (`13 claims · 8 backed · 3 no receipt · 2 contradicted`), and a thin stacked bar of the same counts. Legend: ✅ backed by a verified receipt · ⚠️ no verified receipt · ❌ contradicted by a verified receipt.
-- "Needs attention" list right under the header: every ❌ then ⚠️ claim sentence (not `not_a_claim`), linking to its card. Show flags in plain words: `fake_receipt` → "the quoted words are not on the cited page", `cited_quote_missing` → "the text quotes a source that does not contain those words", `unverifiable_receipt` → "source could not be fetched", `unchecked` → "not checked".
+- "Needs attention" list right under the header: every ❌ then ⚠️ claim sentence (not `not_a_claim`), linking to its card. Show flags in plain words: `fake_receipt` → "the quoted words are not on the cited page", `cited_quote_missing` → "the text quotes a source that does not contain those words", `unverifiable_receipt` → "source could not be fetched or read (see the receipt)", `conflicting_receipts` → "a verified receipt contradicts this sentence", `unchecked` → "not checked".
 - Body: the original text, paragraph by paragraph, every sentence a link (`<a href="#r-sN" class="s v-supported">`) tinted by `effective` (green/amber/red low-alpha background or underline; `not_a_claim` untinted) followed by a small marker ✅/⚠️/❌. Markdown link syntax shows as its anchor text.
 - Under each paragraph, one `<details id="r-sN">` card per sentence of that paragraph that is a claim: verdict, note, correction (if any), then each receipt: the quote in a `<blockquote>`, the source domain as a link (`rel="noopener noreferrer" target="_blank"`), and a stamp "found on page · fetched <date>" for `verified`, "NOT on page" for `not_found`, "could not fetch: <detail>" otherwise. Also show `cited_checks` rows that failed.
 - Small inline JS: clicking a sentence opens its card and scrolls to it; works without JS via the anchor.

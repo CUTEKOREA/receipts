@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import sys
+import urllib.parse
 from typing import Any, Dict, List, Sequence, Tuple
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -14,13 +15,16 @@ from data_receipt import check as check_data
 from render import partly_backed
 from receipts_lib import (
     archive_url,
+    ENV_RE,
     block_reason,
+    match_cited_quote,
     match_quote_pdf_spacing,
     FetchResult,
     fetch_url,
     match_quote,
     read_snapshot,
     snapshot_paths,
+    utc_now,
     write_snapshot,
 )
 
@@ -156,6 +160,19 @@ def _all_urls(sentences: List[Dict[str, Any]]) -> List[str]:
     return urls
 
 
+def _from_text(url: str, sentences: List[Dict[str, Any]]) -> bool:
+    """True when the checked text names this URL's host, however the rest of the link is written."""
+    try:
+        host = urllib.parse.urlsplit(url).hostname
+    except ValueError:
+        host = None
+    return not host or any(
+        host in urllib.parse.unquote(part).lower()
+        for sentence in sentences
+        for part in [str(sentence.get("text") or "")] + [citation["url"] for citation in sentence.get("cited", [])]
+    )
+
+
 def _snapshot_relative(url: str, sources: str, destination: str) -> str:
     text_path, _ = snapshot_paths(url, sources)
     destination_dir = os.path.dirname(os.path.abspath(destination))
@@ -185,10 +202,19 @@ def _effective(sentence: Dict[str, Any]) -> Tuple[str, List[str]]:
             effective = verdict
         else:
             effective = "unsupported"
-            if any(receipt.get("status") == "not_found" for receipt in receipts):
-                flags.append("fake_receipt")
-            else:
-                flags.append("unverifiable_receipt")
+    failed = [receipt.get("status") for receipt in receipts if receipt.get("status") != "verified"]
+    if failed and effective == "supported":
+        # Each receipt carries a part of the claim, so one that failed leaves a part unbacked.
+        effective = "unsupported"
+    conflicting = verdict == "supported" and any(
+        receipt.get("status") == "verified" and receipt.get("stance") == "contradicts" for receipt in receipts
+    )
+    if failed or (verdict in ("supported", "contradicted") and effective == "unsupported" and not conflicting):
+        flags.append("fake_receipt" if "not_found" in failed else "unverifiable_receipt")
+    if conflicting:
+        # A verified counter-quote has to be resolved by the agent, not outvoted.
+        effective = "unsupported"
+        flags.append("conflicting_receipts")
     return effective, flags
 
 
@@ -202,7 +228,14 @@ def verify_document(
     sentences = _validate(document)
     results: Dict[str, FetchResult] = {}
     for url in _all_urls(sentences):
-        result = read_snapshot(url, sources) if offline else fetch_url(url)
+        if offline:
+            result = read_snapshot(url, sources)
+        elif ENV_RE.search(url) and _from_text(url, sentences):
+            # An author could plant ${SECRET} in a link; only URLs the agent wrote get keys filled in.
+            result = FetchResult(url, url, "fetch_failed", None, utc_now(), "",
+                                 "not fetched: ${NAME} is never filled for a host named in the text")
+        else:
+            result = fetch_url(url)
         if not offline:
             write_snapshot(result, sources)
         results[url] = result
@@ -249,6 +282,7 @@ def verify_document(
 
         cited_checks = []
         cited_missing = False
+        cited_unverified = False
         citations = sentence.get("cited", [])
         inline_quotes = sentence.get("inline_quotes", [])
         for quote in inline_quotes:
@@ -258,7 +292,7 @@ def verify_document(
                 # Text often puts a sentence's final punctuation inside the quote marks
                 # ("…Flying Circus.") while the source has it outside; ignore it.
                 status = (
-                    match_quote(quote.rstrip(" .,;:!?。"), result.text)
+                    match_cited_quote(quote.rstrip(" .,;:!?。"), result.text, result.content_type == "application/pdf")
                     if result.ok
                     else "fetch_failed"
                 )
@@ -273,12 +307,12 @@ def verify_document(
                 if status == "fetch_failed":
                     row["detail"] = "blocked: " + blocked if blocked else result.detail
                 cited_checks.append(row)
-                quote_checks.append((status != "fetch_failed", status))
-            if quote_checks and all(
-                fetched and status == "not_found"
-                for fetched, status in quote_checks
-            ):
+                quote_checks.append(status)
+            if quote_checks and all(status == "not_found" for status in quote_checks):
                 cited_missing = True
+            elif "fetch_failed" in quote_checks and "verified" not in quote_checks:
+                # Matched on no page and at least one did not open: not proven either way. too_short proves too little.
+                cited_unverified = True
         sentence["cited_checks"] = cited_checks
         effective, flags = _effective(sentence)
         if cited_missing:
@@ -291,16 +325,35 @@ def verify_document(
                 )
             )
             exit_problem = True
+        if cited_unverified:
+            if "unverifiable_receipt" not in flags:
+                flags.append("unverifiable_receipt")
+            if effective == "supported":
+                effective = "unsupported"
+            problem_lines.append(
+                "{} cited quote unverified — on no cited page that opened, and a cited page could not be fetched".format(
+                    sentence_id
+                )
+            )
+            exit_problem = True
+        if "conflicting_receipts" in flags:
+            problem_lines.append(
+                "{} conflicting_receipts — verdict is supported but a contradicts receipt verified".format(sentence_id)
+            )
         sentence["effective"] = effective
         sentence["flags"] = flags
-        # Part-claims: the same table per phrase, over its linked receipts only. The sentence verdict
-        # above stays as it is; claims only show which parts are backed.
+        # Part-claims: the same table per phrase, over its linked receipts only.
         by_id = {receipt["id"]: receipt for receipt in receipts if "id" in receipt}
         for claim in sentence.get("claims") or []:
             claim["effective"], claim["flags"] = _effective(
                 {"verdict": claim["verdict"],
                  "receipts": [by_id[value] for value in claim.get("receipts", [])]}
             )
+        if sentence["effective"] == "supported" and any(
+            claim["effective"] != "supported" for claim in sentence.get("claims") or []
+        ):
+            # A sentence is backed only when every part it lists is.
+            sentence["effective"] = "unsupported"
 
     # Arithmetic: operands may come from any sentence of the text or any verified quote.
     known_numbers = set()
@@ -328,6 +381,7 @@ def verify_document(
                         sentence_id, index, result["expr"], result["computed"], result["stated"]
                     )
                 )
+                exit_problem = True
         if any(result["status"] == "mismatch" for result in results):
             # The sentence contradicts its own numbers, whatever the sources say.
             sentence["effective"] = "contradicted"
@@ -358,6 +412,12 @@ def verify_document(
             "unchecked",
         )
     }
+    # Exit 0 means nothing is left open; a page with ⚠️ sentences can still be rendered on exit 1.
+    for name in ("unchecked", "unsupported"):
+        if effective_counts[name]:
+            exit_problem = True
+            problem_lines.append("{}: {}".format(name, ", ".join(
+                str(sentence.get("id", "?")) for sentence in sentences if sentence["effective"] == name)))
     all_receipts = [
         receipt
         for sentence in sentences

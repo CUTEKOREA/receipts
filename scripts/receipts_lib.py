@@ -135,6 +135,21 @@ def match_quote_pdf_spacing(quote: str, page_text: str) -> bool:
     return any(squeezed in _squeeze(variant) for variant in page_variants(page_text))
 
 
+def match_cited_quote(quote: str, page_text: str, pdf: bool = False) -> str:
+    """Status of a quotation the text itself makes: too_short means the words are there but prove little.
+
+    Unlike a receipt, a short quotation is still looked up, because its absence is evidence at any length.
+    """
+    wanted = normalise(quote)
+    variants = list(page_variants(page_text))
+    found = any(wanted in variant for variant in variants) or (
+        pdf and any(_squeeze(wanted) in _squeeze(variant) for variant in variants)
+    )
+    if not found:
+        return "not_found"
+    return "verified" if quote_weight(wanted) >= MIN_QUOTE_WEIGHT else "too_short"
+
+
 def _squeeze(text: str) -> str:
     # Drop spaces, except between two digits: "12 34" must not become the number 1234.
     return re.sub(r"(?<!\d)\s+|\s+(?!\d)", "", text)

@@ -12,6 +12,7 @@ from receipts_lib import (
     FetchResult,
     _failure,
     html_to_text,
+    match_cited_quote,
     match_quote,
     normalise,
     read_snapshot,
@@ -24,6 +25,13 @@ from receipts_lib import (
 
 
 class NormaliseTests(unittest.TestCase):
+    def test_cited_quote_short_and_pdf_spacing(self):
+        self.assertEqual(match_cited_quote("short phrase", "a short phrase here"), "too_short")
+        self.assertEqual(match_cited_quote("short phrase", "something else"), "not_found")
+        page = "an exact quo tation from the page"
+        self.assertEqual(match_cited_quote("exact quotation from the page", page), "not_found")
+        self.assertEqual(match_cited_quote("exact quotation from the page", page, pdf=True), "verified")
+
     def test_nfkc_quotes_dashes_spaces_and_whitespace(self):
         source = "Ａ\u00a0“one”\u2009‘two’ ‐‑‒–—― −\n\tthree"
         self.assertEqual(normalise(source), 'A "one" \'two\' ------ - three')
