@@ -53,10 +53,14 @@ around it changed what it means (a pronoun, a "this", a table header).
 python3 "$SKILL/scripts/verify.py" receipts-out/receipts.json --sources receipts-out/sources
 ```
 
+**Before this first run, look at what will leave the machine.** `verify.py` opens every URL in the text, and later
+steps send claims to web search and subagents. Go on only if the text and its URLs are public. If you see internal
+hosts, signed or tokenised links, or internal material (company reports, trade figures, staff data), stop and report it.
+
 Before you add anything, `verify.py` fetches every URL the text cites and checks the text's own
 quotations against those pages. A sentence that quotes a source that never said those words is flagged
 `cited_quote_missing` here, with no model involved. Read these flags first: they are the receipts the
-author forged.
+author forged. Exit code 1 is normal here: no sentence has a verdict yet.
 
 ## Step 3 — Decide what each sentence is (you)
 
@@ -113,6 +117,8 @@ errors no source can: a share that does not match the numbers listed right befor
 
    `verdict` is `supported`, `contradicted`, or `unsupported` when nothing primary confirms or refutes it.
    `receipts` is a list: several receipts for one sentence are fine (one per part of the claim).
+   A sentence that makes several claims is `supported` only when every part has its own receipt. The script cannot see a
+   part you left without one: name that part in `note` and set `unsupported`.
    `note` is one line; start it with what would make the sentence wrong (see below).
    A `contradicted` sentence also gets `correction`: the right version, from the receipt.
 
@@ -149,7 +155,8 @@ Path steps: a string is a key (or a CSV column), a number is a list index, an ob
 list element or CSV row whose fields equal it (none or several is an error). `value` is compared at
 the precision you write it with. Look at the response with `fetch.py` first (JSON is printed indented).
 An API key goes in the URL as `${NAME}` and is read from the environment variable `NAME`; it is never
-written to the snapshot, the JSON or the page. Use the query that states the figure; if the sentence
+written to the snapshot, the JSON or the page. Write such URLs yourself, for an API host you chose: `verify.py` refuses
+to fill `${NAME}` for a host the text names (headings are not checked), but `fetch.py` does not check, so never pass it one. Use the query that states the figure; if the sentence
 rounds it ("$30.5M from the UK"), the receipt still carries the API's own value and the rounding is your judgement.
 
 Rules for judging:
@@ -175,10 +182,19 @@ When the result goes into a pull-request comment or a chat message, also run
 
 `verify.py` fetches every receipt URL again itself (it ignores any file already in `sources/`) and
 checks each quote against that fresh copy. A quote that is not on the page becomes
-⚠️ with a `fake_receipt` flag, whatever verdict you gave. Exit codes: `0` every receipt verified and no
-`cited_quote_missing`; `1` any receipt is `not_found`, `too_short` or `fetch_failed`, an arithmetic check is invalid, or the
-text quotes a cited page that lacks the words; `2` bad input. On `1`, go back to Step 4 for the listed sentences only
-(copy the quote again from `fetch.py` output, or drop a receipt whose page cannot be fetched), then rerun.
+⚠️ with a `fake_receipt` flag, whatever verdict you gave; with several receipts on one sentence, one that fails is
+enough to flag it and to take away its ✅. Exit codes: `0` every receipt verified and nothing left open;
+`1` any receipt is `not_found`, `too_short` or `fetch_failed`, a sentence is `unchecked` or `unsupported`, an arithmetic
+check is a mismatch or invalid, or a quotation in the text is on none of its cited pages (a cited page that will not open counts as not found
+there); `2` bad input. A `supported` sentence with a verified `contradicts` receipt is flagged `conflicting_receipts` and
+loses its ✅: settle which source holds, then set the verdict. On `1`, go back to
+Step 4 for the listed sentences only (copy the quote again from `fetch.py` output, or drop a receipt whose page cannot
+be fetched; if that part of the claim then has no receipt, the sentence is `unsupported`), then rerun.
+
+A sentence that is honestly `unsupported` keeps the exit code at `1`. Do not change a verdict to reach `0`: render the page,
+report those sentences, and do not call the text checked. `render.py` draws the page whatever `verify.py` returned, so a
+finished page is not a pass. Nor does `0` mean the text is right: ❌ sentences with verified receipts do not change the
+exit code, so read the `Summary:` line.
 
 Only when the user asks for archived copies, add `--archive` on the last run: each verified source is
 saved to the Wayback Machine and the receipt gets `archive_url`, so the page as checked stays readable

@@ -27,6 +27,7 @@ FLAG_WORDS = {
     "fake_receipt": "the quoted words are not on the cited page",
     "cited_quote_missing": "the text quotes a source that does not contain those words",
     "unverifiable_receipt": "source could not be fetched or read (see the receipt)",
+    "conflicting_receipts": "a verified receipt contradicts this sentence",
     "unchecked": "not checked",
     "math_mismatch": "the stated figure does not follow from the numbers in the text",
 }
@@ -202,7 +203,7 @@ def _claims_html(sentence: Dict[str, Any]) -> str:
             '<li class="claim v-{}">{} <span class="verdict-label">{}</span> — <q>{}</q>{}{}</li>'.format(
                 html.escape(effective, quote=True),
                 MARKERS.get(effective, "⚠️"),
-                html.escape(_(VERDICT_WORDS.get(effective, effective))),
+                html.escape(_verdict_words(claim)),
                 html.escape(_visible(claim.get("text"))),
                 _(" · receipts {}").format(html.escape(", ".join(linked))) if linked else _(" · no receipt"),
                 " · {}".format(html.escape(_plain(str(claim["note"])))) if claim.get("note") else "",
@@ -296,6 +297,14 @@ VERDICT_WORDS = {
 }
 
 
+def _verdict_words(item: Dict[str, Any]) -> str:
+    """Verdict of a sentence or part-claim in words."""
+    if "conflicting_receipts" in item.get("flags", []):
+        return _("Conflicting receipts")
+    effective = str(item.get("effective") or "unchecked")
+    return _(VERDICT_WORDS.get(effective, effective))
+
+
 def _snippet(text: str, limit: int = 72) -> str:
     text = " ".join(MD_LINK_RE.sub(r"\1", _plain(text)).split())
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
@@ -314,7 +323,7 @@ def _card_html(sentence: Dict[str, Any]) -> str:
         ),
         '<p class="verdict-word">{}</p>'.format(html.escape(
             _("Partly backed: some parts have a verified receipt, the whole sentence does not")
-            if partly_backed(sentence) else _(VERDICT_WORDS.get(effective, effective)))),
+            if partly_backed(sentence) else _verdict_words(sentence))),
     ]
     note = sentence.get("note")
     if note:
@@ -420,7 +429,11 @@ def _reasons(sentence: Dict[str, Any]) -> List[str]:
 
 def _label(sentence: Dict[str, Any]) -> str:
     effective = str(sentence.get("effective") or "unchecked")
-    return "partly backed" if partly_backed(sentence) else LABELS.get(effective, effective)
+    if partly_backed(sentence):
+        return "partly backed"
+    if effective == "unsupported" and "conflicting_receipts" in sentence.get("flags", []):
+        return "conflicting receipts"
+    return LABELS.get(effective, effective)
 
 
 def _checked(document: Dict[str, Any]) -> List[Dict[str, Any]]:

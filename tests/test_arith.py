@@ -1,3 +1,4 @@
+import copy
 import os
 import sys
 import tempfile
@@ -57,11 +58,21 @@ class ArithTests(unittest.TestCase):
         document = {
             "schema": "receipts/1",
             "sentences": [
-                {"id": "s1", "text": WHELK, "verdict": "unsupported", "receipts": []},
-                {"id": "s2", "text": SHARE, "verdict": "unsupported", "receipts": [],
+                {"id": "s1", "text": WHELK, "verdict": "not_a_claim", "receipts": []},
+                {"id": "s2", "text": SHARE, "verdict": "not_a_claim", "receipts": [],
                  "checks": [{"expr": EXPR, "stated": "94.5"}]},
             ],
         }
+        # The same document with the right figure exits 0, so only the mismatch can fail the run.
+        right = copy.deepcopy(document)
+        right["sentences"][1]["text"] = SHARE.replace("94.5", "95.7")
+        right["sentences"][1]["checks"][0]["stated"] = "95.7"
+        with tempfile.TemporaryDirectory() as temporary:
+            verified, problems, exit_problem = verify_document(
+                right, os.path.join(temporary, "s"), os.path.join(temporary, "r.json"), offline=True
+            )
+        self.assertEqual(verified["summary"]["checks"], {"consistent": 1, "mismatch": 0, "invalid": 0})
+        self.assertFalse(exit_problem, problems)
         with tempfile.TemporaryDirectory() as temporary:
             verified, problems, exit_problem = verify_document(
                 document, os.path.join(temporary, "s"), os.path.join(temporary, "r.json"), offline=True
@@ -70,7 +81,7 @@ class ArithTests(unittest.TestCase):
         self.assertEqual(s2["effective"], "contradicted")
         self.assertIn("math_mismatch", s2["flags"])
         self.assertEqual(verified["summary"]["checks"], {"consistent": 0, "mismatch": 1, "invalid": 0})
-        self.assertFalse(exit_problem)
+        self.assertTrue(exit_problem)
         self.assertTrue(any("math_mismatch" in line for line in problems))
 
 

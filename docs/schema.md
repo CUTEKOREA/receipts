@@ -130,18 +130,29 @@ letter, digit and punctuation mark must still match in order. HTML and text sour
 
 | agent `verdict` | receipts after verify | `effective` | icon | flag |
 |---|---|---|---|---|
-| `supported` | ≥ 1 `supports` receipt `verified` | `supported` | ✅ | |
+| `supported` | ≥ 1 `supports` receipt `verified`, no receipt failed, no `contradicts` receipt `verified` | `supported` | ✅ | |
+| `supported` | a `contradicts` receipt `verified` | `unsupported` | ⚠️ | `conflicting_receipts` |
 | `contradicted` | ≥ 1 `contradicts` receipt `verified` | `contradicted` | ❌ | |
-| `supported` / `contradicted` | none verified, ≥ 1 `not_found` | `unsupported` | ⚠️ | `fake_receipt` |
-| `supported` / `contradicted` | none verified, only `fetch_failed`/`too_short`/none | `unsupported` | ⚠️ | `unverifiable_receipt` |
+| `supported` | any receipt not `verified` (one failed part leaves the claim unbacked), or none given | `unsupported` | ⚠️ | see below |
+| `contradicted` | no `contradicts` receipt `verified` | `unsupported` | ⚠️ | see below |
 | `unsupported` | any | `unsupported` | ⚠️ | |
 | `not_a_claim` | any | `not_a_claim` | · | |
 | missing | any | `unchecked` | ⚠️ | `unchecked` |
 
+Whatever the verdict, a sentence with a receipt that did not verify is flagged: `fake_receipt` when any of
+them is `not_found`, else `unverifiable_receipt` (also used when a `supported` / `contradicted` sentence has
+no qualifying receipt at all).
+
+`verify.py` exits 0 only when every receipt is `verified`, no sentence is `unchecked` or `unsupported`, and
+there is no `cited_quote_missing`, unverified cited quote, `math_mismatch` or `invalid` check. A `contradicted` sentence whose receipts verified does not
+change the exit code: read `summary.contradicted`.
+
 Independent of the agent: if a sentence has `cited` URLs and `inline_quotes`, `verify.py` checks each
 inline quote against each cited URL and records `cited_checks`. If every cited page was fetched and the
 quote is on none of them, the sentence gets flag `cited_quote_missing` and its `effective` verdict can be
-no better than `unsupported`. This catches a draft that puts words in a source's mouth before any model reads it.
+no better than `unsupported`. A quotation too short for a receipt is looked up too: absent, it is `not_found` like any
+other; present, it is `too_short`, which raises no flag. PDF pages forgive spacing, as for receipts. If no page that opened has the quote and at least one cited page could not be fetched (a `too_short` quote is not a match), the
+sentence gets `unverifiable_receipt`, with the same cap and exit code 1. This catches a draft that puts words in a source's mouth before any model reads it.
 
 **Data receipts** carry `data: {"path": [...], "value": "…"}` instead of `quote` (exactly one of the
 two). `verify.py` fetches the URL (JSON, or CSV read as row objects keyed by the header), walks `path`
@@ -149,7 +160,9 @@ two). `verify.py` fetches the URL (JSON, or CSV read as row objects keyed by the
 compares with `value`: numbers at the precision `value` is written with, text after normalisation.
 It records the value found as `actual`; a different value or a path that does not resolve is
 `not_found` with `detail`. `${NAME}` in a URL is filled from the environment at fetch time and written
-back as `${NAME}` everywhere (URL, snapshot text, metadata); an unset variable is `fetch_failed`.
+back as `${NAME}` everywhere (URL, snapshot text, metadata); an unset variable is `fetch_failed`, and so is
+any `${NAME}` URL whose host the checked text names (never filled, never fetched; headings are not in the
+file, so a host named only there is not seen).
 `text/csv` is an accepted type.
 
 Also independent of the sources: each `checks` entry is recomputed into `check_results` with
@@ -157,7 +170,7 @@ Also independent of the sources: each `checks` entry is recomputed into `check_r
 `+ - * / ( )` only, and every number in it must appear in some sentence's text or in a verified quote
 (constants 1, 100, 1000, 10⁶, 10⁹ excepted); `stated` must be written in the sentence and is compared at
 its own precision (half a unit in its last place). Any `mismatch` sets `effective` to `contradicted`
-with flag `math_mismatch`. An `invalid` check makes `verify.py` exit 1. `summary.checks` counts the three.
+with flag `math_mismatch`. A `mismatch` or an `invalid` check makes `verify.py` exit 1. `summary.checks` counts the three.
 
 ## Part-claims (optional `claims`)
 
@@ -167,8 +180,8 @@ for that phrase alone (`supported`, `unsupported`, `contradicted`). `verify.py` 
 not in the sentence, an unknown id, a duplicate receipt id or an unknown verdict (exit 2).
 
 `verify.py` applies the effective-verdict table above to each claim over its linked receipts and writes
-`claims[].effective` and `claims[].flags`. The sentence's own `effective` is computed exactly as without
-claims: claims never raise or lower it. A sentence whose `effective` is not `supported` but that has at
+`claims[].effective` and `claims[].flags`. Claims never raise the sentence's own
+`effective`, but a `supported` sentence with a claim that is not `supported` becomes `unsupported`. A sentence whose `effective` is not `supported` but that has at
 least one `supported` claim is *partly backed*: `summary.partly_backed` counts these, and `render.py`
 shows "Partly backed" with each phrase marked in the text and listed in the card with its receipts.
 Files without `claims` behave as before.

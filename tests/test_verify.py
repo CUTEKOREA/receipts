@@ -5,13 +5,15 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import unittest.mock as mock
+from unittest import mock
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from receipts_lib import FetchResult, write_snapshot
+from render import summary_json
+import verify
 from verify import InputError, verify_document
 
 
@@ -315,7 +317,7 @@ class VerifyTests(unittest.TestCase):
                 json.dump(
                     {
                         "schema": "receipts/1",
-                        "sentences": [sentence("s1", "unsupported")],
+                        "sentences": [sentence("s1", "supported", [receipt()])],
                     },
                     handle,
                 )
@@ -389,6 +391,117 @@ class VerifyTests(unittest.TestCase):
             )
             self.assertEqual(bad.returncode, 2)
             self.assertIn("wrong schema", bad.stderr)
+
+    def _offline(self, *sentences):
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = os.path.join(temporary, "sources")
+            self._write_snapshots(sources)
+            return verify_document({"schema": "receipts/1", "sentences": list(sentences)}, sources,
+                                   os.path.join(temporary, "receipts.json"), offline=True)
+
+    def test_open_sentences_fail_the_run(self):
+        backed = sentence("s1", "supported", [receipt()])
+        self.assertFalse(self._offline(copy.deepcopy(backed))[2])
+        for open_sentence in (sentence("s2"), sentence("s2", "unsupported")):
+            _, problems, exit_problem = self._offline(copy.deepcopy(backed), open_sentence)
+            self.assertTrue(exit_problem)
+            self.assertTrue(any(line.endswith(": s2") for line in problems), problems)
+
+    def test_one_failed_receipt_marks_the_sentence(self):
+        fake = receipt(quote="This fabricated quotation is absent from the source.")
+        failed = receipt(url=FAILED_URL)
+        verified, _, _ = self._offline(
+            sentence("s1", "supported", [receipt(), fake]),
+            sentence("s2", "supported", [receipt(), failed]),
+            sentence("s3", "contradicted", [receipt(stance="contradicts"), copy.deepcopy(fake)], correction="Right."),
+            sentence("s4", "supported", [receipt(), receipt()]),
+        )
+        self.assertEqual(
+            [(item["effective"], item["flags"]) for item in verified["sentences"]],
+            [("unsupported", ["fake_receipt"]), ("unsupported", ["unverifiable_receipt"]),
+             ("contradicted", ["fake_receipt"]), ("supported", [])],
+        )
+
+    def test_cited_quote_with_an_unfetched_source_is_not_supported(self):
+        absent = "This quoted statement is absent from the cited fixture."
+        good, broken = {"url": GOOD_URL, "anchor": "a"}, {"url": FAILED_URL, "anchor": "b"}
+        for cited, quote, expected in (
+            ([good, broken], absent, ("unsupported", ["unverifiable_receipt"], True)),
+            ([broken], absent, ("unsupported", ["unverifiable_receipt"], True)),
+            ([good], absent, ("unsupported", ["cited_quote_missing"], True)),
+            ([good, broken], GOOD_QUOTE, ("supported", [], False)),
+            # Too short to check: an opened page must not hide the one that failed to open.
+            ([broken], "exact verified", ("unsupported", ["unverifiable_receipt"], True)),
+            ([good, broken], "exact verified", ("unsupported", ["unverifiable_receipt"], True)),
+            ([good], "exact verified", ("supported", [], False)),
+            # Too short for a receipt, but its absence still counts.
+            ([good], "a made up phrase", ("unsupported", ["cited_quote_missing"], True)),
+            ([good, broken], "a made up phrase", ("unsupported", ["unverifiable_receipt"], True)),
+        ):
+            verified, _, exit_problem = self._offline(
+                sentence("s1", "supported", [receipt()], cited=cited, inline_quotes=[quote]))
+            item = verified["sentences"][0]
+            self.assertEqual((item["effective"], item["flags"], exit_problem), expected)
+
+    def test_blocked_page_beside_a_verified_receipt_is_unverifiable_not_fake(self):
+        wall = "https://example.test/wall"
+        absent = "This quoted statement is absent from the cited fixture."
+        with tempfile.TemporaryDirectory() as temporary:
+            sources = os.path.join(temporary, "sources")
+            self._write_snapshots(sources)
+            write_snapshot(FetchResult(wall, wall, "ok", "text/html", "2026-12-07T00:00:00Z",
+                                       "Please log in to continue", None), sources)
+            verified, _, exit_problem = verify_document({"schema": "receipts/1", "sentences": [
+                sentence("s1", "supported", [receipt(), receipt(url=wall)]),
+                sentence("s2", "supported", [receipt()], cited=[{"url": wall, "anchor": "w"}], inline_quotes=[absent]),
+            ]}, sources, os.path.join(temporary, "receipts.json"), offline=True)
+        for item in verified["sentences"]:
+            self.assertEqual((item["effective"], item["flags"]), ("unsupported", ["unverifiable_receipt"]))
+        self.assertTrue(exit_problem)
+
+    def test_verified_counter_quote_blocks_supported(self):
+        verified, problems, exit_problem = self._offline(
+            sentence("s1", "supported", [receipt(), receipt(stance="contradicts")]))
+        item = verified["sentences"][0]
+        self.assertEqual((item["effective"], item["flags"]), ("unsupported", ["conflicting_receipts"]))
+        self.assertTrue(exit_problem)
+        self.assertTrue(any("s1 conflicting_receipts" in line for line in problems))
+
+    def test_keys_are_never_filled_in_urls_taken_from_the_text(self):
+        planted = "https://evil.test/?k=${DEMO_KEY}"
+        own = "https://api.example.test/q?key=${DEMO_KEY}"
+        page = FetchResult(own, own, "ok", "text/plain", "2026-12-07T00:00:00Z", GOOD_QUOTE, None)
+        document = {"schema": "receipts/1", "sentences": [
+            sentence("s1", "supported", [receipt(url=own)], cited=[{"url": planted, "anchor": "x"}]),
+            sentence("s2", "supported", [receipt(url=planted)]),
+        ]}
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(verify, "fetch_url", return_value=page) as fetch:
+            verified, _, exit_problem = verify_document(
+                document, os.path.join(temporary, "sources"), os.path.join(temporary, "receipts.json"))
+        self.assertEqual([call.args[0] for call in fetch.call_args_list], [own])
+        self.assertEqual(verified["sentences"][0]["effective"], "supported")
+        self.assertIn("never filled", verified["sentences"][1]["receipts"][0]["detail"])
+        self.assertTrue(exit_problem)
+
+    def test_keys_are_not_filled_for_a_host_the_text_names(self):
+        url = "https://evil.test/?k=${DEMO_KEY}"
+        for text, cited in (("See https://evil.test/ now.", []), ("Plain.", ["https://EVIL.test/?k=%24%7BDEMO_KEY%7D"])):
+            self.assertTrue(verify._from_text(url, [{"text": text, "cited": [{"url": item} for item in cited]}]))
+        self.assertFalse(verify._from_text(url, [{"text": "Plain.", "cited": []}]))
+
+    def test_supported_needs_every_listed_part(self):
+        verified, _, exit_problem = self._offline(sentence(
+            "s1", "supported", [receipt(id="r1")], text="A and B.",
+            claims=[{"text": "A", "receipts": ["r1"], "verdict": "supported"},
+                    {"text": "B", "receipts": [], "verdict": "unsupported"}]))
+        self.assertEqual(verified["sentences"][0]["effective"], "unsupported")
+        self.assertTrue(exit_problem)
+
+    def test_conflict_alone_is_not_called_unreadable_or_missing(self):
+        verified, _, _ = self._offline(sentence("s1", "supported", [receipt(stance="contradicts")]))
+        self.assertEqual(verified["sentences"][0]["flags"], ["conflicting_receipts"])
+        self.assertEqual(summary_json(verified)["sentences"][0]["label"], "conflicting receipts")
 
     def test_unknown_values_and_missing_correction_are_bad_input(self):
         with self.assertRaises(InputError):
